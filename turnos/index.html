@@ -327,26 +327,6 @@ footer button{border:0;background:none;padding:6px 4px;color:var(--ink);text-dec
 #legal pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;margin:0}
 </style>
 <style>
-.vuelos{margin:12px 0 18px;border:1px solid var(--soft-line);border-radius:8px;padding:10px 14px}
-.vuelos details{margin:0;border:0;padding:0}
-.vuelos summary{font:600 22px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;min-height:32px}
-.vuelos p{margin:4px 0}
-.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.vchips button{min-height:40px;min-width:48px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:none;font-weight:600}
-.vchips button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
-.vuelos .vpart{font-weight:600;margin:14px 0 2px}
-.vuelos .vnote{font-size:13.5px;color:var(--muted)}
-.vuelos .vn{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:var(--board);color:var(--board-ink);font-size:19px}
-.vlist{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px}
-.vlist li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:5px}
-.vhead,.vtimes{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.vroute{display:flex;gap:6px;font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.vroute i{font-style:normal;color:var(--muted)}
-.vstop{display:flex;flex-direction:column}.vstop b{font-weight:700}.vstop small{font:600 12px/1.3 Barlow,system-ui,sans-serif;color:var(--muted)}
-.vtags{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;font-weight:600}
-.vstand{color:var(--muted)}.vg{background:var(--soft);color:var(--soft-ink);border-radius:6px;padding:2px 8px}.vcancel{background:#5a1f1f;color:#ffd6d2;border-radius:999px;padding:2px 9px}
-.vh{flex:none;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
-.vmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.1;color:var(--muted)}.vbar{width:100%;height:4px;border-radius:9px;background:var(--line)}
-.vlist .off{opacity:.65}.vlist .off .vh{text-decoration:line-through}
 /* Colores y formas de «Mi turno» para la copia de Turnos. Va después de sus estilos; el original no cambia. */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0b1220;--panel:#131c2e;--ink:#f1f4f9;--muted:#a9b4c6;--line:#2a3751;--sign:#0b1220;--sign-ink:#f1f4f9;--tint:#1d2a44;
   --board:#f5a524;--board-ink:#1a1203;--soft:#14315f;--soft-ink:#f1f4f9;--soft-line:#2f62b8;--hivis:#ff8a3d;--hivis-soft:#2c1e15;--work:#1d2a44}
@@ -372,155 +352,8 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
 .tag{border-radius:7px}mark.hit{color:#1a1203}
 .drop{border:1px solid var(--line);background:var(--panel);border-radius:15px;min-height:40vh}.drop h2{font-size:36px}
 .error{background:#3a1719;color:#ffb9b3;border:1px solid #ff8a80}
-.vuelos{border-radius:15px;border-color:var(--line)}
 @media(max-width:600px){.modes:not(.sub) button{padding:8px 4px;font-size:16px;white-space:nowrap}}
 </style>
-<script>
-/* Vuelos del turno: lo usan la pantalla «Hoy» y la copia de Turnos.
-   Al mirar un turno de hoy (o de mañana, desde las 22:30) enseña los vuelos que caen dentro de sus horas.
-   REGLA: nada del PDF se guarda ni se envía. Las horas del turno solo se comparan aquí, en memoria; al servidor
-   se le pide la lista del aeropuerto, sin nombres, turnos ni horas. Aquí no se usa ningún almacenamiento.
-   No consulta Flightradar24 (no gasta créditos): son horas programadas. */
-(function () {
-  "use strict";
-  const WORKER = "https://escalas.escalas-proxy.workers.dev";
-  const KEEP = 5 * 60e3;                       // ms que se reutiliza la lista, en memoria
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-  const pad = n => String(n).padStart(2, "0");
-  const clock = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
-
-  /* Día y hora de Madrid. Como en Escalas, el día cambia a las 03:00 y «mañana» se abre de 22:30 a 03:00. */
-  function madrid(ms) {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-      .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
-    return { key: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
-  }
-  const addDay = (key, n) => new Date(Date.parse(key + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
-  function whichDay(dayKey, now = Date.now()) {
-    const today = madrid(now - 3 * 3600e3).key, m = madrid(now).min;
-    if (dayKey === today) return "hoy";
-    if (dayKey === addDay(today, 1)) return m >= 1350 || m < 180 ? "manana" : "pronto";
-    return null;
-  }
-
-  /* Franjas del turno en minutos desde las 00:00 de su día; las que pasan de medianoche siguen contando. */
-  function shiftSlots(times) {
-    const out = []; let base = 0, prev = -1;
-    for (let i = 0; i + 1 < times.length; i += 2) {
-      let s = mins(times[i]) + base;
-      if (s < prev) { base += 1440; s += 1440; }
-      const e = s + ((mins(times[i + 1]) - mins(times[i]) + 1440) % 1440 || 1440);
-      out.push({ from: times[i], to: times[i + 1], s, e }); prev = e;
-    }
-    return out;
-  }
-
-  /* Vuelo de la lista → { no, other, t (minutos desde las 00:00 de dayKey), off }. Solo Ryanair, como Escalas. */
-  function flight(f, dayKey) {
-    const st = f.movement && f.movement.scheduledTime, m = st && /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(st.local || "");
-    const no = String(f.number || "").replace(/\s+/g, "");
-    if (!m || !/^(FR|RK)\d+$/.test(no)) return null;
-    const ap = f.movement.airport || {}, days = Math.round((Date.parse(m[1]) - Date.parse(dayKey)) / 864e5);
-    return { no, n: +no.slice(2), al: no.slice(0, 2), other: ap.iata || "···", city: (window.CIUDADES || {})[ap.iata] || ap.municipalityName || "", orig: f.originSchedUtc ? Date.parse(f.originSchedUtc) : null, model: String((f.aircraft && f.aircraft.model) || ""), gate: f.movement.gate || "", t: days * 1440 + +m[2] * 60 + +m[3], off: /^Cancel/.test(f.status || "") };
-  }
-
-  /* Une cada llegada con su salida: primero por la parrilla; si no, la vuelta prevista (nº seguido, mismo
-     aeropuerto, hasta 4 h después). El resto sale suelto. */
-  function pair(raw, rows, dayKey) {
-    const arr = (raw.arrivals || []).map(f => flight(f, dayKey)).filter(Boolean).sort((a, b) => a.t - b.t);
-    const dep = (raw.departures || []).map(f => flight(f, dayKey)).filter(Boolean).sort((a, b) => a.t - b.t);
-    const used = new Set(), turns = new Map(arr.map(a => [a, null]));
-    for (const r of rows) {
-      const a = arr.find(x => x.no === r.in && !x.off), d = dep.find(x => x.no === r.out && !x.off);
-      if (a && d && d.t > a.t && !used.has(d) && !turns.get(a)) { turns.set(a, d); used.add(d); }
-    }
-    const inGrid = (x, k) => rows.some(r => r[k] === x.no);
-    for (const a of arr) {
-      if (turns.get(a) || a.off || inGrid(a, "in")) continue;
-      const d = dep.find(x => !used.has(x) && !x.off && !inGrid(x, "out") && x.al === a.al && Math.abs(x.n - a.n) === 1 && x.other === a.other && x.t > a.t && x.t - a.t <= 240);
-      if (d) { turns.set(a, d); used.add(d); }
-    }
-    const list = [...turns].map(([a, d]) => ({ a, d }));
-    for (const d of dep) if (!used.has(d)) list.push({ a: null, d });
-    for (const t of list) {
-      const row = rows.find(r => (t.d && r.out === t.d.no) || (t.a && r.in === t.a.no)) || {};
-      t.group = row.group || ""; t.stand = row.stand || "";
-      t.s = t.a ? t.a.t : t.d.t; t.e = t.d ? t.d.t : t.a.t;
-    }
-    return list.sort((x, y) => x.s - y.s || x.e - y.e);
-  }
-  /* ¿Cae dentro de la franja? Basta con que parte del tiempo en tierra coincida. */
-  const inSlot = (t, sl) => (t.s === t.e ? t.s >= sl.s && t.s < sl.e : t.s < sl.e && t.e > sl.s);
-
-  const cache = {};                            // día → { at, list }. Solo vuelos, solo en memoria.
-  async function load(dayKey, which) {
-    const hit = cache[dayKey];
-    if (hit && Date.now() - hit.at < KEEP) return hit.list;
-    const q = which === "manana" ? "&dia=manana" : "";
-    const [v, g] = await Promise.all([
-      fetch(`${WORKER}/vuelos?ap=SVQ${q}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch(`${WORKER}/parrilla?ap=SVQ${q}`).then(r => (r.ok ? r.json() : { rows: [] })).catch(() => ({ rows: [] }))
-    ]);
-    const list = pair(v, g.rows || [], dayKey);
-    cache[dayKey] = { at: Date.now(), list };
-    return list;
-  }
-
-  let group = "", turnId = 0, open = false;   // plegado al empezar, para que los compañeros sigan a la vista
-  /* La misma tarjeta que en Escalas y en «Hoy», en pequeño y con las horas programadas. */
-  const dur = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)}`);
-  function cardHtml({ a, d, group: g, stand }) {
-    const off = (a && a.off) || (d && d.off);
-    const stop = x => `<span class="vstop"><b>${esc(x ? x.other : "···")}</b>${x ? `<small>${esc(x.no)}</small>` : ""}</span>`;
-    const hour = x => `<span class="vh">${x ? clock(x.t) : "—"}</span>`;
-    return `<li${off ? ' class="off"' : ""}><div class="vhead"><span class="vroute">${stop(a)}<i>–</i>${stop(d)}</span>` +
-      `<span class="vtags">${off ? `<span class="vcancel">Cancelado</span>` : ""}${stand ? `<span class="vstand">Stand ${esc(stand)}</span>` : ""}${g ? `<span class="vg">${esc(g)}</span>` : ""}</span></div>` +
-      `<div class="vtimes">${hour(a)}<span class="vmid">${a && d ? dur(d.t - a.t) : ""}<span class="vbar"></span></span>${hour(d)}</div></li>`;
-  }
-  const count = list => list.filter(t => !((t.a && t.a.off) || (t.d && t.d.off))).length;   // sin cancelados
-  function draw(el, list, slots) {
-    const mine = list.filter(t => slots.some(s => inSlot(t, s)));
-    const groups = [...new Set(mine.map(t => t.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
-    const sel = groups.includes(group) ? group : "";
-    const shown = mine.filter(t => !sel || t.group === sel);
-    el.innerHTML = `<details${open ? " open" : ""}><summary>Vuelos en este turno <span class="vn">${count(shown)}</span></summary>` +
-      (groups.length ? `<div class="vchips" role="group" aria-label="Filtrar por grupo">${["", ...groups].map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === sel}">${esc(g || "Todos")}</button>`).join("")}</div>` : "") +
-      slots.map((s, i) => {
-        const part = shown.filter(t => inSlot(t, s));
-        return (slots.length > 1 ? `<p class="vpart">${i + 1}ª parte · ${s.from}–${s.to} · ${count(part)}</p>` : "") +
-          (part.length ? `<ul class="vlist">${part.map(cardHtml).join("")}</ul>` : `<p class="muted">No hay vuelos de Ryanair en estas horas.</p>`);
-      }).join("") +
-      `<p class="vnote">Horas programadas. Los retrasos se ven en Escalas.</p></details>`;
-    el.querySelector("details").addEventListener("toggle", e => { open = e.target.open; });
-    for (const b of el.querySelectorAll("[data-g]")) b.addEventListener("click", () => { group = b.dataset.g; draw(el, list, slots); });
-  }
-
-  /* La llama la copia de Turnos cada vez que pinta el turno de un día. */
-  window.hubVuelos = function (box, dayKey, times) {
-    const id = ++turnId, which = whichDay(dayKey);
-    if (!times || times.length < 2 || !which) return;
-    const shift = box.querySelector(".shift");
-    if (!shift) return;
-    const el = document.createElement("div");
-    el.className = "vuelos";
-    shift.after(el);
-    if (which === "pronto") { el.innerHTML = `<p class="muted">Los vuelos de mañana se podrán ver a partir de las 22:30.</p>`; return; }
-    const slots = shiftSlots(times);
-    const go = () => {
-      el.innerHTML = `<p class="muted">Buscando los vuelos de este turno…</p>`;
-      load(dayKey, which).then(list => { if (id === turnId) draw(el, list, slots); }).catch(() => {
-        if (id !== turnId) return;
-        el.innerHTML = `<p class="muted">No se han podido cargar los vuelos.</p><button type="button" class="btn ghost small">Reintentar</button>`;
-        el.querySelector("button").addEventListener("click", go);
-      });
-    };
-    go();
-  };
-  Object.assign(window.hubVuelos, { esc, clock, madrid, addDay, whichDay, shiftSlots, pair, inSlot, load });
-
-})();
-</script>
 <meta name="robots" content="noindex, nofollow"><script>if (top === self) location.replace("../");</script></head>
 <body>
 <header>
@@ -613,7 +446,7 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
     </section>
   </div>
 </main>
-<footer><span class="nodata">Esta app no almacena datos: solo los analiza.</span><span id="appVersion">v2.14 &middot; Mi turno v1.4.1</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
+<footer><span class="nodata">Esta app no almacena datos: solo los analiza.</span><span id="appVersion">v2.14 &middot; Mi turno v1.5.0</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
 <dialog id="legal" aria-labelledby="legalTitle">
   <div class="lhead"><h2 id="legalTitle">Privacidad y aviso</h2><form method="dialog"><button class="btn ghost">Cerrar</button></form></div>
   <p class="key"><strong>Esta app no almacena datos: solo los analiza.</strong> El PDF se lee en tu dispositivo, no se envía a ningún sitio y la app lo olvida al cerrar la página.</p>
@@ -622,7 +455,7 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
     <li>La lectura y todos los cálculos se hacen en tu dispositivo. Nadie más recibe el PDF, los nombres ni los resultados, tampoco quien ha hecho la app.</li>
     <li>La app no guarda el PDF, los nombres, los turnos ni los resultados. Solo están en la memoria mientras la página está abierta, y cada vez que la abres hay que cargar el PDF de nuevo.</li>
     <li>Tu archivo PDF sigue donde lo tenías: la app no lo copia, no lo cambia y no lo borra.</li>
-    <li>Al mirar un turno de hoy o de mañana, la app pide la lista de vuelos del aeropuerto. Esa petición no lleva nada del PDF: ni nombres, ni turnos, ni horas.</li><li>No hay registro de usuarios, cookies, publicidad ni estadísticas de uso.</li>
+    <li>No hay registro de usuarios, cookies, publicidad ni estadísticas de uso.</li>
   </ul>
   <h3>Qué se guarda en el dispositivo</h3>
   <p>En la versión web, el navegador guarda una copia de la propia app (sus archivos e iconos) para que funcione sin conexión. Esa copia no contiene ningún dato de los horarios.</p>
@@ -1459,7 +1292,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       else if (!worked(data, person, dayKey)) box.innerHTML = `<p class="big">${esc(person)} no tiene turno este día.</p>`;
       else box.innerHTML = crewHtml(person, true);
     }
-    window.hubVuelos(box, dayKey, shiftSel ? shiftSel.split(" ") : person ? worked(data, person, dayKey) : null);
     // Todos los turnos de este día (panel bajo «Persona»): cada turno se puede pulsar.
     $("allDay").textContent = dayText;
     $("allShifts").innerHTML = all.map(g => {

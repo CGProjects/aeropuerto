@@ -266,6 +266,13 @@
   #hubExtra .route { font-size: 24px; white-space: normal; }
   .hub-name { padding: 5px 0; font-size: 15px; }
   .hub-off { justify-content: center; color: var(--text); margin-bottom: 8px; white-space: normal; }
+  /* Los menús de arriba se van al bajar. */
+  html { --stick: 0px !important; }
+  .stick { position: static; }
+  .hub-skel { display: flex; flex-direction: column; gap: 12px; animation: hubskel 1.2s ease-in-out infinite alternate; }
+  .hub-skel i { height: 14px; border-radius: 7px; background: var(--line); }
+  .hub-skel i:first-child { width: 45%; height: 26px; } .hub-skel i:nth-child(2) { width: 65%; }
+  @keyframes hubskel { to { opacity: .45; } }
 </style>
 <meta name="robots" content="noindex, nofollow"><script>if (top === self) location.replace("../");</script></head>
 <body>
@@ -322,7 +329,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.72 &middot; Mi turno v1.4.1</span>
+    <span id="appVersion">v1.72 &middot; Mi turno v1.5.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1106,14 +1113,17 @@ function turnText({ a, d, grid }) {
 // (al servidor se le pide siempre lo mismo que en Escalas, la lista entera). En la pestaña Escalas da null.
 const HALF = 25 * 60e3; // lo que ocupa una llegada o una salida suelta
 const hubShift = (day = state.day) => (parent !== window && parent.hubTurno ? parent.hubTurno(day) : null);
-const hubQuiet = () => { const h = hubShift(); return !!h && !h.slots.length; }; // día sin turno: no se gasta en Flightradar24
+const hubQuiet = () => { if (parent !== window && parent.hubSeen && !parent.hubSeen()) return true; const h = hubShift(); return !!h && !h.slots.length; }; // sin mirar o día sin turno: no se gasta en Flightradar24
 // En «Hoy», la lista se queda en «Ahora» mientras van llegando datos, hasta que se toca la pantalla.
 for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { state.touched = true; }, { passive: true, capture: true });
-window.hubNow = () => {
+const HUB_SKEL = `<div class="grid" aria-hidden="true">${`<div class="card hub-skel"><i></i><i></i><i></i></div>`.repeat(5)}</div>`; // mientras llegan los vuelos
+// back: se vuelve de otra pestaña; si la lista tiene más de 3 min, se pide otra vez.
+window.hubNow = (back) => {
   state.touched = false;
   if (state.q) { state.q = ""; $("search").value = ""; $("fsearch").classList.remove("open"); }
   state.groupsOpen = state.gridOpen = false; state.scrollToNow = true;
   scrollTo(0, 0); render();
+  if (!state.loading && (!state.loadedAt || (back && Date.now() - state.loadedAt > 3 * 60e3))) { load(); return; }
   if (state.flights && state.quiet && !hubQuiet()) enrichFromFR24(state.airport, state.flights);
 };
 const hubHits = (s, e, sl) => (s === e ? s >= sl.s && s <= sl.e : s < sl.e && e > sl.s);
@@ -1189,7 +1199,7 @@ function render() {
   $("gridBtn").setAttribute("aria-expanded", String(!!state.gridOpen));
   const status = $("status"), list = $("list");
 
-  if (state.loading && !state.data) { status.className = "msg"; status.textContent = "Cargando vuelos…"; list.innerHTML = ""; }
+  if (state.loading && !state.data) { status.className = "msg"; status.textContent = "Cargando vuelos…"; list.innerHTML = HUB_SKEL; }
   else if (state.error) { status.className = "msg err"; status.textContent = state.error; }
   else status.className = "msg hidden";
 

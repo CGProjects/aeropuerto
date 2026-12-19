@@ -22,13 +22,14 @@ body{font:17px/1.35 Barlow,"Segoe UI",sans-serif;display:flex;flex-direction:col
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
 #own{flex:1;min-height:0;overflow-y:auto}
-#frames{flex:1;min-height:0;display:flex}
-#frames iframe{flex:1;width:100%;border:0;background:var(--bg)}
+#frames{flex:1;min-height:0;display:flex;position:relative}
+#frames::before{content:"Cargando…";position:absolute;inset:40% 0 auto;text-align:center;color:var(--muted)}
+#frames iframe{position:relative;flex:1;width:100%;border:0;background:var(--bg)}
 .wrap{max-width:1180px;margin:0 auto;padding:18px;min-height:100%;display:flex;flex-direction:column}
 #view{flex:1;display:flex;flex-direction:column;gap:12px}
-.nav{order:2;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-.nav button{flex:1;border:0;background:none;color:var(--muted);font-size:14px;font-weight:600;padding:5px 0;min-height:50px;border-radius:10px}
-.nav svg{display:block;margin:0 auto 2px;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2}.nav .full{fill:currentColor;stroke:none}
+.nav{order:2;display:flex;background:var(--card);border-top:1px solid var(--line);padding:2px 6px calc(2px + env(safe-area-inset-bottom))}
+.nav button{flex:1;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;padding:0;min-height:42px;border-radius:10px}
+.nav svg{display:none}   /* los iconos solo se usan en el menú de Inicio */
 .nav [aria-selected=true]{color:var(--amber)}
 .c{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05}
 h1{margin:0;font:700 36px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
@@ -54,7 +55,7 @@ input[type=search]{width:100%;font:inherit;font-size:19px;padding:13px 15px;bord
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;color:var(--muted);font-size:14px;padding-top:22px}
 @media(min-width:900px){
   .nav{order:0;border:0;border-bottom:1px solid var(--line);padding:8px 24px;gap:8px}
-  .nav button{flex:none;display:flex;align-items:center;gap:8px;font-size:17px;padding:8px 18px;min-height:44px}.nav svg{margin:0;width:22px;height:22px}
+  .nav button{flex:none;font-size:17px;padding:8px 18px;min-height:44px}
   .nav [aria-selected=true]{background:var(--amber);color:var(--ink)}
   .wrap{padding:24px}
 }
@@ -81,38 +82,27 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.4.1</span></footer>
+  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.5.0</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
 <script>
-/* Vuelos del turno: lo usan la pantalla «Hoy» y la copia de Turnos.
-   Al mirar un turno de hoy (o de mañana, desde las 22:30) enseña los vuelos que caen dentro de sus horas.
-   REGLA: nada del PDF se guarda ni se envía. Las horas del turno solo se comparan aquí, en memoria; al servidor
-   se le pide la lista del aeropuerto, sin nombres, turnos ni horas. Aquí no se usa ningún almacenamiento.
-   No consulta Flightradar24 (no gasta créditos): son horas programadas. */
+/* Ayudas de horas y fechas para hub.js. */
 (function () {
   "use strict";
-  const WORKER = "https://escalas.escalas-proxy.workers.dev";
-  const KEEP = 5 * 60e3;                       // ms que se reutiliza la lista, en memoria
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   const pad = n => String(n).padStart(2, "0");
   const clock = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 
-  /* Día y hora de Madrid. Como en Escalas, el día cambia a las 03:00 y «mañana» se abre de 22:30 a 03:00. */
+
+  /* Día y hora de Madrid. */
   function madrid(ms) {
     const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
       .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
     return { key: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
   }
   const addDay = (key, n) => new Date(Date.parse(key + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
-  function whichDay(dayKey, now = Date.now()) {
-    const today = madrid(now - 3 * 3600e3).key, m = madrid(now).min;
-    if (dayKey === today) return "hoy";
-    if (dayKey === addDay(today, 1)) return m >= 1350 || m < 180 ? "manana" : "pronto";
-    return null;
-  }
 
   /* Franjas del turno en minutos desde las 00:00 de su día; las que pasan de medianoche siguen contando. */
   function shiftSlots(times) {
@@ -126,109 +116,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     return out;
   }
 
-  /* Vuelo de la lista → { no, other, t (minutos desde las 00:00 de dayKey), off }. Solo Ryanair, como Escalas. */
-  function flight(f, dayKey) {
-    const st = f.movement && f.movement.scheduledTime, m = st && /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(st.local || "");
-    const no = String(f.number || "").replace(/\s+/g, "");
-    if (!m || !/^(FR|RK)\d+$/.test(no)) return null;
-    const ap = f.movement.airport || {}, days = Math.round((Date.parse(m[1]) - Date.parse(dayKey)) / 864e5);
-    return { no, n: +no.slice(2), al: no.slice(0, 2), other: ap.iata || "···", city: (window.CIUDADES || {})[ap.iata] || ap.municipalityName || "", orig: f.originSchedUtc ? Date.parse(f.originSchedUtc) : null, model: String((f.aircraft && f.aircraft.model) || ""), gate: f.movement.gate || "", t: days * 1440 + +m[2] * 60 + +m[3], off: /^Cancel/.test(f.status || "") };
-  }
-
-  /* Une cada llegada con su salida: primero por la parrilla; si no, la vuelta prevista (nº seguido, mismo
-     aeropuerto, hasta 4 h después). El resto sale suelto. */
-  function pair(raw, rows, dayKey) {
-    const arr = (raw.arrivals || []).map(f => flight(f, dayKey)).filter(Boolean).sort((a, b) => a.t - b.t);
-    const dep = (raw.departures || []).map(f => flight(f, dayKey)).filter(Boolean).sort((a, b) => a.t - b.t);
-    const used = new Set(), turns = new Map(arr.map(a => [a, null]));
-    for (const r of rows) {
-      const a = arr.find(x => x.no === r.in && !x.off), d = dep.find(x => x.no === r.out && !x.off);
-      if (a && d && d.t > a.t && !used.has(d) && !turns.get(a)) { turns.set(a, d); used.add(d); }
-    }
-    const inGrid = (x, k) => rows.some(r => r[k] === x.no);
-    for (const a of arr) {
-      if (turns.get(a) || a.off || inGrid(a, "in")) continue;
-      const d = dep.find(x => !used.has(x) && !x.off && !inGrid(x, "out") && x.al === a.al && Math.abs(x.n - a.n) === 1 && x.other === a.other && x.t > a.t && x.t - a.t <= 240);
-      if (d) { turns.set(a, d); used.add(d); }
-    }
-    const list = [...turns].map(([a, d]) => ({ a, d }));
-    for (const d of dep) if (!used.has(d)) list.push({ a: null, d });
-    for (const t of list) {
-      const row = rows.find(r => (t.d && r.out === t.d.no) || (t.a && r.in === t.a.no)) || {};
-      t.group = row.group || ""; t.stand = row.stand || "";
-      t.s = t.a ? t.a.t : t.d.t; t.e = t.d ? t.d.t : t.a.t;
-    }
-    return list.sort((x, y) => x.s - y.s || x.e - y.e);
-  }
-  /* ¿Cae dentro de la franja? Basta con que parte del tiempo en tierra coincida. */
-  const inSlot = (t, sl) => (t.s === t.e ? t.s >= sl.s && t.s < sl.e : t.s < sl.e && t.e > sl.s);
-
-  const cache = {};                            // día → { at, list }. Solo vuelos, solo en memoria.
-  async function load(dayKey, which) {
-    const hit = cache[dayKey];
-    if (hit && Date.now() - hit.at < KEEP) return hit.list;
-    const q = which === "manana" ? "&dia=manana" : "";
-    const [v, g] = await Promise.all([
-      fetch(`${WORKER}/vuelos?ap=SVQ${q}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch(`${WORKER}/parrilla?ap=SVQ${q}`).then(r => (r.ok ? r.json() : { rows: [] })).catch(() => ({ rows: [] }))
-    ]);
-    const list = pair(v, g.rows || [], dayKey);
-    cache[dayKey] = { at: Date.now(), list };
-    return list;
-  }
-
-  let group = "", turnId = 0, open = false;   // plegado al empezar, para que los compañeros sigan a la vista
-  /* La misma tarjeta que en Escalas y en «Hoy», en pequeño y con las horas programadas. */
-  const dur = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)}`);
-  function cardHtml({ a, d, group: g, stand }) {
-    const off = (a && a.off) || (d && d.off);
-    const stop = x => `<span class="vstop"><b>${esc(x ? x.other : "···")}</b>${x ? `<small>${esc(x.no)}</small>` : ""}</span>`;
-    const hour = x => `<span class="vh">${x ? clock(x.t) : "—"}</span>`;
-    return `<li${off ? ' class="off"' : ""}><div class="vhead"><span class="vroute">${stop(a)}<i>–</i>${stop(d)}</span>` +
-      `<span class="vtags">${off ? `<span class="vcancel">Cancelado</span>` : ""}${stand ? `<span class="vstand">Stand ${esc(stand)}</span>` : ""}${g ? `<span class="vg">${esc(g)}</span>` : ""}</span></div>` +
-      `<div class="vtimes">${hour(a)}<span class="vmid">${a && d ? dur(d.t - a.t) : ""}<span class="vbar"></span></span>${hour(d)}</div></li>`;
-  }
-  const count = list => list.filter(t => !((t.a && t.a.off) || (t.d && t.d.off))).length;   // sin cancelados
-  function draw(el, list, slots) {
-    const mine = list.filter(t => slots.some(s => inSlot(t, s)));
-    const groups = [...new Set(mine.map(t => t.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
-    const sel = groups.includes(group) ? group : "";
-    const shown = mine.filter(t => !sel || t.group === sel);
-    el.innerHTML = `<details${open ? " open" : ""}><summary>Vuelos en este turno <span class="vn">${count(shown)}</span></summary>` +
-      (groups.length ? `<div class="vchips" role="group" aria-label="Filtrar por grupo">${["", ...groups].map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === sel}">${esc(g || "Todos")}</button>`).join("")}</div>` : "") +
-      slots.map((s, i) => {
-        const part = shown.filter(t => inSlot(t, s));
-        return (slots.length > 1 ? `<p class="vpart">${i + 1}ª parte · ${s.from}–${s.to} · ${count(part)}</p>` : "") +
-          (part.length ? `<ul class="vlist">${part.map(cardHtml).join("")}</ul>` : `<p class="muted">No hay vuelos de Ryanair en estas horas.</p>`);
-      }).join("") +
-      `<p class="vnote">Horas programadas. Los retrasos se ven en Escalas.</p></details>`;
-    el.querySelector("details").addEventListener("toggle", e => { open = e.target.open; });
-    for (const b of el.querySelectorAll("[data-g]")) b.addEventListener("click", () => { group = b.dataset.g; draw(el, list, slots); });
-  }
-
-  /* La llama la copia de Turnos cada vez que pinta el turno de un día. */
-  window.hubVuelos = function (box, dayKey, times) {
-    const id = ++turnId, which = whichDay(dayKey);
-    if (!times || times.length < 2 || !which) return;
-    const shift = box.querySelector(".shift");
-    if (!shift) return;
-    const el = document.createElement("div");
-    el.className = "vuelos";
-    shift.after(el);
-    if (which === "pronto") { el.innerHTML = `<p class="muted">Los vuelos de mañana se podrán ver a partir de las 22:30.</p>`; return; }
-    const slots = shiftSlots(times);
-    const go = () => {
-      el.innerHTML = `<p class="muted">Buscando los vuelos de este turno…</p>`;
-      load(dayKey, which).then(list => { if (id === turnId) draw(el, list, slots); }).catch(() => {
-        if (id !== turnId) return;
-        el.innerHTML = `<p class="muted">No se han podido cargar los vuelos.</p><button type="button" class="btn ghost small">Reintentar</button>`;
-        el.querySelector("button").addEventListener("click", go);
-      });
-    };
-    go();
-  };
-  Object.assign(window.hubVuelos, { esc, clock, madrid, addDay, whichDay, shiftSlots, pair, inSlot, load });
-
+  window.hubHoras = { esc, clock, madrid, addDay, shiftSlots };
 })();
 
 </script>
@@ -241,7 +129,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const { esc, clock, madrid, addDay, shiftSlots } = window.hubVuelos;
+  const { esc, clock, madrid, addDay, shiftSlots } = window.hubHoras;
   const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : "");
   const dur = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
   const LONG = { weekday: "long", day: "numeric", month: "long" };
@@ -254,31 +142,26 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 
   /* ---------- Las dos apps ---------- */
   const frames = {};
-  let escTimer = 0;
   function frame(name) {
     if (frames[name]) return frames[name];
     const f = document.createElement("iframe");
-    f.title = cap(name); f.hidden = true;
-    f.ready = new Promise(ok => f.addEventListener("load", ok, { once: true }));
+    f.title = cap(name); f.hidden = true; f.style.visibility = "hidden";   // hasta que carga no se ve: si no, es un rectángulo vacío
+    f.ready = new Promise(ok => f.addEventListener("load", () => { f.style.visibility = ""; ok(); }, { once: true }));
     f.src = name + "/";
     frames[name] = f; $("frames").append(f);
     return f;
   }
-  /* Escalas pregunta sola a Flightradar24 mientras está abierta: si no se está mirando, se cierra a los 3 min. */
-  function restEscalas() {
-    clearTimeout(escTimer);
-    escTimer = setTimeout(() => { if (shows() !== "escalas" && frames.escalas) { frames.escalas.remove(); delete frames.escalas; } }, 3 * 60e3);
-  }
   const shows = () => (S.tab === "turnos" ? "turnos" : S.tab === "escalas" || (S.tab === "hoy" && S.data && S.me) ? "escalas" : "");
+  window.hubSeen = () => shows() === "escalas";   // Escalas solo pregunta a Flightradar24 mientras se está mirando
   let shown = null;
   /* Pone a la vista la pantalla que toca: la propia o una de las copias. */
   function place(again) {
     const app = shows(), now = app + "/" + (app ? S.tab : "");
-    if (app === "escalas") { clearTimeout(escTimer); S.esc = S.tab; } else if (shown && shown.startsWith("escalas")) restEscalas();
+    if (app === "escalas") S.esc = S.tab;
     if (app) frame(app);
     for (const [n, f] of Object.entries(frames)) f.hidden = n !== app;
     $("own").hidden = !!app; $("frames").hidden = !app;
-    if (app === "escalas" && (again || now !== shown)) { const w = frames.escalas.contentWindow; if (w && w.hubNow) w.hubNow(); }
+    if (app === "escalas" && (again || now !== shown)) { const w = frames.escalas.contentWindow; if (w && w.hubNow) w.hubNow(!(shown || "").startsWith("escalas")); }
     shown = now;
   }
   function go(tab) {
@@ -383,7 +266,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   });
   setInterval(() => { if (S.tab === "inicio" && !S.who) render(); }, 30e3);   // «Te quedan…»
   document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "inicio" && !S.who) render(); });
-  frame("turnos");   // se prepara para leer el PDF
+  frame("turnos").ready.then(() => frame("escalas"));   // se preparan: Turnos para leer el PDF y Escalas para abrirse al momento
   go("inicio");
 })();
 
