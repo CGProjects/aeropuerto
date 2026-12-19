@@ -34,7 +34,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 h1{margin:0;font:700 36px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
 h2{margin:8px 0 0;font-size:16px;font-weight:600;color:var(--muted)}
 p{margin:0}
-.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.hd time{font:500 28px/1 "Barlow Condensed";color:var(--muted)}
 .k{color:var(--muted);font-size:16px;font-weight:600}.m{color:var(--muted)}
 .x{font-size:44px}.l{font-size:27px}
 .card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px 15px;color:var(--text)}
@@ -44,8 +43,6 @@ button.card:hover{border-color:#5b7099}
 .btn.go{background:var(--edge);border-color:var(--edge)}
 .btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.6;cursor:default}
 .link{border:0;background:none;padding:8px 0;color:#9cc6ff;font-weight:600;text-align:left}
-.t2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}.t2 .card{padding:10px 13px}.t2 .c{font-size:29px}.t2 .x{font-size:42px}
-details.card summary{cursor:pointer;font-weight:600}details.card ul{margin:8px 0 0;padding:0;list-style:none}details.card li{padding:7px 0;border-top:1px solid var(--line)}
 .start{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:520px;width:100%;margin:0 auto}
 .start>svg{width:74px;height:74px;color:var(--amber);fill:none;stroke:currentColor;stroke-width:2}
 .start p{font-size:19px;color:var(--muted)}
@@ -54,21 +51,17 @@ input[type=search]{width:100%;font:inherit;font-size:19px;padding:13px 15px;bord
 .names{border:1px solid var(--line);border-radius:15px;overflow:hidden auto;max-height:55vh}
 .names button{display:block;width:100%;text-align:left;padding:13px 15px;border:0;border-bottom:1px solid var(--line);background:var(--card);font-weight:600}
 .names button:last-child{border:0}.names button:hover{background:var(--blue)}
-.cols{display:grid;gap:12px;align-items:start;grid-template-columns:minmax(0,1fr)}.cols>div{display:flex;flex-direction:column;gap:12px;min-width:0}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal .w{text-align:center;color:var(--muted);font-size:14px}
-.cal button{min-height:54px;border:1px solid transparent;border-radius:8px;background:#1d2a44;font-weight:700;padding:4px 0;line-height:1.15}
-.cal small{display:block;font-size:13px;font-weight:500;color:#c9dcfa}
-.cal .of{background:none;color:#8794ac}.cal .of small{color:#8794ac}
-.cal .h{background:var(--amber);color:var(--ink)}.cal .h small{color:var(--ink)}
-.cal [aria-pressed=true]{border-color:#7dd3fc;box-shadow:0 0 0 1px #7dd3fc}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;color:var(--muted);font-size:14px;padding-top:22px}
-.who{display:block;color:var(--muted);font-weight:500;font-size:15px}
 @media(min-width:900px){
   .nav{order:0;border:0;border-bottom:1px solid var(--line);padding:8px 24px;gap:8px}
   .nav button{flex:none;display:flex;align-items:center;gap:8px;font-size:17px;padding:8px 18px;min-height:44px}.nav svg{margin:0;width:22px;height:22px}
   .nav [aria-selected=true]{background:var(--amber);color:var(--ink)}
-  .wrap{padding:24px}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px}.cal button{min-height:70px}
+  .wrap{padding:24px}
 }
+.menu{display:flex;flex-direction:column;gap:12px;max-width:620px;width:100%;margin:0 auto}.menu h1{font-size:42px}
+.opt{display:flex;align-items:center;gap:15px;padding:17px}.opt svg{flex:none;width:32px;height:32px;fill:none;stroke:var(--amber);stroke-width:2}.opt .full{fill:var(--amber);stroke:none}
+.opt b{display:block;font:700 27px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}.opt small{display:block;font-size:16px;color:var(--muted)}.blue small{color:#c9dcfa}.big b{font-size:36px}
+.pdf{display:flex;flex-direction:column;gap:11px}.pdf small{display:block;font-size:15px;color:var(--muted)}.two{display:flex;gap:9px}.two .btn{font-size:16px;padding:11px 6px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -81,14 +74,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 <meta name="robots" content="noindex, nofollow"></head>
 <body>
 <div id="tabs" class="nav" role="tablist" aria-label="Secciones">
+  <button type="button" role="tab" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7l8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg>Inicio</button>
   <button type="button" role="tab" data-tab="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3.500 2"/></svg>Hoy</button>
-  <button type="button" role="tab" data-tab="mes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3v5M16 3v5"/></svg>Mi mes</button>
   <button type="button" role="tab" data-tab="escalas"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="full" d="M21 16v-2l-8-5V3.500a1.500 1.500 0 0 0-3 0V9l-8 5v2l8-2.500V19l-2 1.500V22l3.500-1 3.500 1v-1.500L13 19v-5.500z"/></svg>Escalas</button>
   <button type="button" role="tab" data-tab="turnos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M3 20c0-4 2.500-6 6-6s6 2 6 6M16 5c3 0 3 6 0 6M17 14c3 0 4 2.500 4 6"/></svg>Turnos</button>
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.3.1</span></footer>
+  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.4.0</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -253,12 +246,11 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   const { esc, clock, madrid, addDay, shiftSlots } = window.hubVuelos;
   const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : "");
   const dur = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
-  const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   const LONG = { weekday: "long", day: "numeric", month: "long" };
   const date = key => cap(new Date(key + "T12:00:00Z").toLocaleDateString("es-ES", { timeZone: "UTC", ...LONG }));
   const daysTo = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
-  const S = { tab: "hoy", data: null, me: null, q: "", reading: false, err: "", sel: null, esc: "escalas" };   // esc: qué enseña la copia de Escalas
+  const S = { tab: "inicio", data: null, me: null, who: false, q: "", reading: false, err: "", esc: "escalas" };   // esc: qué enseña la copia de Escalas
   const todayKey = () => madrid(Date.now() - 3 * 3600e3).key;          // el día cambia a las 03:00, como en Escalas
   const title = () => cap((S.data.title || "").toLowerCase());
 
@@ -299,8 +291,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 
   /* La copia de Turnos avisa cuando ha leído un PDF (elegido aquí o en su pestaña). */
   window.hubPdf = data => {
-    S.data = data; S.err = ""; S.sel = null; S.q = "";
-    if (!data.people[S.me]) S.me = null;
+    S.data = data; S.err = ""; S.q = "";
+    if (!data.people[S.me]) { S.me = null; S.who = S.tab === "inicio"; }
     render(true);
   };
   window.hubPick = () => $("pdf").click();
@@ -321,15 +313,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   const worked = key => (isAway(key) ? null : S.data.people[S.me]?.[key]) || null;
   const has = key => S.data.days.some(d => d.key === key);
   const label = t => shiftSlots(t).map(s => `${s.from} – ${s.to}`).join(" · ");
-  const total = t => shiftSlots(t).reduce((n, s) => n + s.e - s.s, 0);
   function mates(key) {
     const k = worked(key).join(" ");
     return Object.keys(S.data.people).filter(p => p !== S.me && !S.data.absent?.[p]?.[key] && (S.data.people[p][key] || []).join(" ") === k);
   }
 
   /* Lo que la copia de Escalas necesita para la pestaña «Hoy» (o null si se está viendo «Escalas»). */
-  window.hubTurno = day => {
-    if (S.esc !== "hoy" || !S.data || !S.me) return null;
+  window.hubTurno = day => (S.esc === "hoy" && S.data && S.me ? shiftOf(day) : null);
+  function shiftOf(day) {
     const today = day !== "manana", key = today ? todayKey() : addDay(todayKey(), 1), t = worked(key), out = { slots: [], date: date(key), when: "", err: S.err };
     if (!has(key)) return { ...out, label: "Este día no está en el PDF", when: title(), pick: true };
     const d = S.data.days.find(x => x.key > key && worked(x.key));
@@ -340,15 +331,25 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const zero = Date.parse(key + "T12:00:00Z") - madrid(Date.parse(key + "T12:00:00Z")).min * 60e3;   // las 00:00 de Madrid de ese día
     return { ...out, label: label(t), slots: sl.map(s => ({ s: zero + s.s * 60e3, e: zero + s.e * 60e3 })), mates: mates(key),
       when: n < sl[0].s ? `Entras en ${dur(sl[0].s - n)}` : cur ? `Te quedan ${dur(cur.e - n)}` : coming ? `Vuelves en ${dur(coming.s - n)}` : "Turno terminado" };
-  };
-
-  /* ---------- Trozos de pantalla ---------- */
-  const card = (cls, h) => `<div class="card ${cls}">${h}</div>`;
-  const tile = (v, l) => card("", `<div class="c">${v}</div><span class="m">${l}</span>`);
-  function matesHtml(key) {
-    const m = mates(key);
-    return m.length ? `<details class="card" data-keep="mates"><summary>${pl(m.length, "persona más", "personas más")} con tu mismo turno<small class="who">${esc(m.slice(0, 3).map(x => cap((x.split(",")[1] || x).trim())).join(", "))}${m.length > 3 ? ` y ${m.length - 3} más` : ""}</small></summary><ul>${m.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : card("", "Nadie más tiene tu mismo turno.");
   }
+
+  /* ---------- Inicio: el menú ---------- */
+  const ico = n => document.querySelector(`[data-tab=${n}] svg`).outerHTML;
+  const opt = (go, icon, k, title, sub, cls = "") => `<button type="button" class="card opt ${cls}" ${go}>${ico(icon)}<span>${k ? `<small>${k}</small>` : ""}<b>${title}</b><small>${sub}</small></span></button>`;
+  function inicioHtml() {
+    let first;
+    if (!S.data) first = opt(`data-do="pdf"${S.reading ? " disabled" : ""}`, "hoy", "", "Mi turno de hoy", S.reading ? "Leyendo el PDF…" : "Carga tu PDF para ver tu turno", "blue");
+    else if (!S.me) first = opt(`data-do="who"`, "hoy", "", "Mi turno de hoy", "Elige tu nombre para ver tu turno", "blue");
+    else {
+      const t = shiftOf("hoy"), nx = t.next;
+      const sub = t.pick ? `El PDF es de ${title().toLowerCase()}` : t.slots.length && t.when !== "Turno terminado" ? t.when : (t.slots.length ? "Turno terminado" : "") + (nx ? `${t.slots.length ? " · " : ""}Próximo: ${nx.label}, ${nx.when.toLowerCase()}` : "");
+      first = opt(`data-go="hoy"`, "hoy", "Mi turno de hoy", esc(t.label), esc(sub), "blue big");
+    }
+    return `<div class="menu"><div><h1>Aeropuerto</h1><div class="k">${date(madrid(Date.now()).key)}</div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` + first +
+      opt(`data-go="escalas"`, "escalas", "", "Escalas", "Todos los vuelos del día") + opt(`data-go="turnos"`, "turnos", "", "Turnos", "Calendario y compañeros") +
+      (S.data ? `<div class="card pdf"><div><b>${esc(title())}</b>${S.me ? `<small>${esc(S.me)}</small>` : ""}</div><div class="two"><button type="button" class="btn" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo…" : "Cambiar PDF"}</button><button type="button" class="btn" data-do="who">${S.me ? "Cambiar persona" : "Elegir persona"}</button></div></div>` : "") + `</div>`;
+  }
+
   /* ---------- Empezar ---------- */
   const startHtml = () => `<div class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3.500 2"/></svg><h1 class="x">Tu turno y tus vuelos, juntos</h1>` +
     `<p>Elige el PDF mensual de horarios. Se lee en tu dispositivo, no se envía a ningún sitio y se olvida al cerrar la app.</p>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` +
@@ -361,46 +362,31 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   const whoHtml = () => `<div class="start" style="justify-content:flex-start"><div class="k">${esc(title())}</div><h1 class="x">¿Quién eres?</h1>` +
     `<input type="search" id="who" placeholder="Escribe tu nombre o apellido" aria-label="Tu nombre" autocomplete="off" value="${esc(S.q)}"><div class="names" id="names">${namesHtml()}</div><p>Tu nombre no se guarda: se olvida al cerrar la app.</p></div>`;
 
-  /* ---------- Mi mes ---------- */
-  function mesHtml() {
-    const days = S.data.days, today = todayKey();
-    if (!S.sel || !has(S.sel)) S.sel = has(today) ? today : days[0].key;
-    const st = frames.turnos.contentWindow.hubStats(S.data, S.me), dow = (new Date(days[0].key + "T12:00:00Z").getUTCDay() + 6) % 7, t = worked(S.sel);
-    const cal = ["L", "M", "X", "J", "V", "S", "D"].map(x => `<div class="w">${x}</div>`).join("") + "<div></div>".repeat(dow) + days.map(d => {
-      const w = worked(d.key);
-      return `<button type="button" data-sel="${d.key}" aria-pressed="${d.key === S.sel}" class="${d.key === today ? "h" : w ? "" : "of"}">${d.day}<small>${w ? w[0] : isAway(d.key) === "amarillo" ? "Vac." : "–"}</small></button>`;
-    }).join("");
-    return `<div class="hd"><div><div class="k">${esc(S.me)}</div><h1>${esc(title() || "Mi mes")}</h1></div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}<div class="cols"><div><div class="cal">${cal}</div></div><div>` +
-      card("blue", `<div class="k">${date(S.sel)}</div><div class="c l">${t ? label(t) : isAway(S.sel) === "amarillo" ? "Vacaciones" : "Sin turno"}</div>${t ? `<div>${dur(total(t))}</div>` : ""}`) + (t ? matesHtml(S.sel) : "") +
-      `<div class="t2">${tile(dur(st.workMin), pl(st.days, "día trabajado", "días trabajados"))}${tile(st.madrugues, st.madrugues === 1 ? "madrugue" : "madrugues")}${tile(st.sundays, st.sundays === 1 ? "domingo" : "domingos")}${tile(st.split, st.split === 1 ? "turno partido" : "turnos partidos")}</div>` +
-      `<button type="button" class="btn" data-do="who">Cambiar de persona</button><button type="button" class="btn" data-do="pdf">Elegir otro PDF</button></div></div>`;
-  }
-
   /* ---------- Pintar y pulsar ---------- */
   function render(again) {
     place(again);
     if (shows()) return;
-    const v = $("view"), focus = document.activeElement;
-    if (S.data && !S.me && focus && focus.id === "who" && !S.reading) return;   // no interrumpir a quien está escribiendo
-    const open = new Set([...v.querySelectorAll("details[open][data-keep]")].map(d => d.dataset.keep)), y = $("own").scrollTop;
-    v.innerHTML = !S.data ? startHtml() : !S.me ? whoHtml() : mesHtml();
-    for (const d of v.querySelectorAll("details[data-keep]")) d.open = open.has(d.dataset.keep);
+    const v = $("view");
+    const y = $("own").scrollTop;
+    v.innerHTML = S.tab === "inicio" && !S.who ? inicioHtml() : S.data ? whoHtml() : startHtml();
     $("own").scrollTop = y;
   }
-  $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { S.who = false; go(b.dataset.tab); } });
   $("pdf").addEventListener("change", e => { const f = e.target.files[0]; if (f) readPdf(f).finally(() => { e.target.value = ""; }); });
   $("view").addEventListener("input", e => { if (e.target.id === "who") { S.q = e.target.value; $("names").innerHTML = namesHtml(); } });
   $("view").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
-    if (d.me !== undefined) { S.me = d.me; S.q = ""; b.blur(); frames.turnos.contentWindow.hubPerson(S.me); go(S.tab); }
-    else if (d.sel) { S.sel = d.sel; render(); }
+    if (d.me !== undefined) { S.me = d.me; S.q = ""; S.who = false; b.blur(); frames.turnos.contentWindow.hubPerson(S.me); go(S.tab); }
+    else if (d.go) go(d.go);
     else if (d.do === "pdf") $("pdf").click();
     else if (d.do === "escalas") go("escalas");
-    else if (d.do === "who") { S.me = null; go(S.tab); }
+    else if (d.do === "who") { S.who = true; render(); $("own").scrollTop = 0; }
   });
+  setInterval(() => { if (S.tab === "inicio" && !S.who) render(); }, 30e3);   // «Te quedan…»
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "inicio" && !S.who) render(); });
   frame("turnos");   // se prepara para leer el PDF
-  go("hoy");
+  go("inicio");
 })();
 
 </script>
