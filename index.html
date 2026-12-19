@@ -94,7 +94,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.6.1</span></footer>
+  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.6.2</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -326,7 +326,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const p = madrid(Date.now()), w = frames.escalas && frames.escalas.contentWindow;
     const app = (name, sub) => `<button type="button" class="card app" data-go="${name}">${ico(name)}<b>${cap(name)}</b><small>${sub}</small></button>`;
     return `<div class="menu"><div class="top"><div><h1>Aeropuerto</h1><div class="k">${date(p.key)}</div></div><div class="clock">${clock(p.min)}</div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` + first +
-      `<div class="apps">${app("escalas", "Todos los vuelos")}${app("turnos", "Calendario y equipo")}</div>` + window.hubDia.html(w && w.hubResumen ? w.hubResumen() : null) +
+      `<div class="apps">${app("escalas", "Todos los vuelos")}${app("turnos", S.data ? "Calendario y equipo" : "Incluye tu PDF")}</div>` + window.hubDia.html(w && w.hubResumen ? w.hubResumen() : null) +
       (S.data ? `<div class="card pdf"><div><b>${esc(title())}</b>${S.me ? `<small>${esc(S.me)}</small>` : ""}</div><div class="two"><button type="button" class="btn" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo…" : "Cambiar PDF"}</button><button type="button" class="btn" data-do="who">${S.me ? "Cambiar persona" : "Elegir persona"}</button></div></div>` : "") + `</div>`;
   }
 
