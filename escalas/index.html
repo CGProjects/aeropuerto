@@ -322,7 +322,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.72 &middot; Mi turno v1.3.0</span>
+    <span id="appVersion">v1.72 &middot; Mi turno v1.3.1</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1107,7 +1107,10 @@ function turnText({ a, d, grid }) {
 const HALF = 25 * 60e3; // lo que ocupa una llegada o una salida suelta
 const hubShift = (day = state.day) => (parent !== window && parent.hubTurno ? parent.hubTurno(day) : null);
 const hubQuiet = () => { const h = hubShift(); return !!h && !h.slots.length; }; // día sin turno: no se gasta en Flightradar24
+// En «Hoy», la lista se queda en «Ahora» mientras van llegando datos, hasta que se toca la pantalla.
+for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { state.touched = true; }, { passive: true, capture: true });
 window.hubNow = () => {
+  state.touched = false;
   if (state.q) { state.q = ""; $("search").value = ""; $("fsearch").classList.remove("open"); }
   state.groupsOpen = state.gridOpen = false; state.scrollToNow = true;
   scrollTo(0, 0); render();
@@ -1225,7 +1228,7 @@ function render() {
   const cards = all.map((x, i) => (i === cut ? nowLine : "") + cardHtml(x.t, x.c, now)).join("") + (cut === -1 ? nowLine : "");
   list.innerHTML = all.length ? `<div class="grid">${cards}</div>`
     : `<div class="empty">${filtered ? "Ninguna escala coincide con la búsqueda o el grupo." : "No hay vuelos en estas horas."}</div>`;
-  if (H) hubList(H, all, cut, now, !!filtered);
+  if (H) { hubList(H, all, cut, now, !!filtered); if (!state.touched) state.scrollToNow = true; }
   if (state.scrollToNow) {
     state.scrollToNow = false;
     const el = $("nowLine");
