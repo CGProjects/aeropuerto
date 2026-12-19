@@ -329,7 +329,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.72 &middot; Mi turno v1.6.0</span>
+    <span id="appVersion">v1.72 &middot; Mi turno v1.6.1</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1114,7 +1114,7 @@ function turnText({ a, d, grid }) {
 const HALF = 25 * 60e3; // lo que ocupa una llegada o una salida suelta
 const hubShift = (day = state.day) => (parent !== window && parent.hubTurno ? parent.hubTurno(day) : null);
 const hubQuiet = () => { if (parent !== window && parent.hubSeen && !parent.hubSeen()) return true; const h = hubShift(); return !!h && !h.slots.length; }; // sin mirar o día sin turno: no se gasta en Flightradar24
-// En «Hoy», la lista se queda en «Ahora» mientras van llegando datos, hasta que se toca la pantalla.
+// La lista se queda en «Ahora» mientras van llegando datos, hasta que se toca la pantalla.
 for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { state.touched = true; }, { passive: true, capture: true });
 const HUB_SKEL = `<div class="grid" aria-hidden="true">${`<div class="card hub-skel"><i></i><i></i><i></i></div>`.repeat(5)}</div>`; // mientras llegan los vuelos
 // back: se vuelve de otra pestaña; si la lista tiene más de 3 min, se pide otra vez.
@@ -1181,6 +1181,25 @@ function hubList(h, all, cut, now, filtered) {
     : `<div class="empty">${filtered ? "Ninguna escala de tu turno coincide con la búsqueda o el grupo." : "No hay escalas en tu turno."}</div>`;
 }
 // ---------- Para «Inicio» ----------
+// Sin Flightradar24 en directo, une cada salida con su llegada con la previsión por días anteriores: es el paso 0 de
+// addRegsFromFR24. El servidor la guarda: cada vuelo se mira una vez al día, se pida desde Inicio o desde Escalas.
+let hubJoining = null;
+function hubJoin(code, flights) {
+  return hubJoining = (async () => {
+    const fc = state.forecast, q = dayQ(), first = Math.min(...flights.arr.map((x) => x.t));
+    const loose = buildTurns(flights).turns.filter(({ a, d }) => !a && d && /^[A-Z0-9]{2}\d+$/.test(d.no) && !CANCELLED.includes(d.status) && !d.reg &&
+      !gridRowOf(d, "out") && d.t0 > first + MIN_TURN && !(d.no in fc)).map((t) => t.d.no);
+    try {
+      for (let i = 0; i < loose.length; i += 15) {
+        const part = loose.slice(i, i + 15), res = await fetch(`${WORKER}/prevision?flights=${part.join(",")}${q}`);
+        if (!res.ok) break;
+        const j = await res.json();
+        for (const no of part) fc[no] = j[no] || null;
+      }
+    } catch (e) { /* sin previsión: las escalas salen sueltas */ }
+    if (loose.length && code === state.airport && flights === state.flights) { state.data = buildTurns(flights); render(); }
+  })();
+}
 // Los vuelos de hoy, resumidos, para la portada de la app. Si la lista tiene más de 10 min, se pide otra vez
 // (no es Flightradar24: no gasta créditos); si falló, cada minuto.
 let hubTried = Date.now();
@@ -1258,7 +1277,7 @@ function render() {
   const cards = all.map((x, i) => (i === cut ? nowLine : "") + cardHtml(x.t, x.c, now)).join("") + (cut === -1 ? nowLine : "");
   list.innerHTML = all.length ? `<div class="grid">${cards}</div>`
     : `<div class="empty">${filtered ? "Ninguna escala coincide con la búsqueda o el grupo." : "No hay vuelos en estas horas."}</div>`;
-  if (H) { hubList(H, all, cut, now, !!filtered); if (!state.touched) state.scrollToNow = true; }
+  if (H) hubList(H, all, cut, now, !!filtered); if (!state.touched) state.scrollToNow = true;
   if (state.scrollToNow) {
     state.scrollToNow = false;
     const el = $("nowLine");
@@ -1359,7 +1378,8 @@ async function load() {
 
 // Busca en Flightradar24 las matrículas que faltan y rehace las escalas tras cada tanda.
 async function enrichFromFR24(code, flights) {
-  state.quiet = hubQuiet(); if (state.quiet) return;
+  state.quiet = hubQuiet(); if (state.quiet) return hubJoin(code, flights);
+  await hubJoining;
   const loadedAt = state.loadedAt;
   const current = () => code === state.airport && loadedAt === state.loadedAt; // nadie ha recargado mientras tanto
   try {
