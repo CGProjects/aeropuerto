@@ -330,20 +330,23 @@ footer button{border:0;background:none;padding:6px 4px;color:var(--ink);text-dec
 .vuelos{margin:12px 0 18px;border:1px solid var(--soft-line);border-radius:8px;padding:10px 14px}
 .vuelos details{margin:0;border:0;padding:0}
 .vuelos summary{font:600 22px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;min-height:32px}
-.vuelos summary small{font:400 15px/1.2 Barlow,system-ui,sans-serif;color:var(--muted);margin-left:4px;white-space:nowrap}
 .vuelos p{margin:4px 0}
 .vchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .vchips button{min-height:40px;min-width:48px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:none;font-weight:600}
 .vchips button[aria-pressed=true]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
 .vuelos .vpart{font-weight:600;margin:14px 0 2px}
-.vlist{list-style:none;margin:6px 0;padding:0}
-.vlist li{display:flex;align-items:center;gap:14px;padding:9px 2px;border-bottom:1px solid var(--line)}
-.vlist li:last-child{border-bottom:0}
-.vt{flex:none;width:104px;font:600 19px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
-.vr{flex:1}.vr b{display:block}.vr small{color:var(--muted);font-size:13.5px}
-.vg{flex:none;font-weight:700;background:var(--soft);color:var(--soft-ink);border-radius:6px;padding:3px 10px}
-.vlist .off b,.vlist .off .vt{text-decoration:line-through;color:var(--muted)}
 .vuelos .vnote{font-size:13.5px;color:var(--muted)}
+.vuelos .vn{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:var(--board);color:var(--board-ink);font-size:19px}
+.vlist{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:8px}
+.vlist li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:5px}
+.vhead,.vtimes{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vroute{display:flex;gap:6px;font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.vroute i{font-style:normal;color:var(--muted)}
+.vstop{display:flex;flex-direction:column}.vstop b{font-weight:700}.vstop small{font:600 12px/1.3 Barlow,system-ui,sans-serif;color:var(--muted)}
+.vtags{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.vstand{color:var(--muted)}.vg{background:var(--soft);color:var(--soft-ink);border-radius:6px;padding:2px 8px}.vcancel{background:#5a1f1f;color:#ffd6d2;border-radius:999px;padding:2px 9px}
+.vh{flex:none;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+.vmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.1;color:var(--muted)}.vbar{width:100%;height:4px;border-radius:9px;background:var(--line)}
+.vlist .off{opacity:.65}.vlist .off .vh{text-decoration:line-through}
 /* Colores y formas de «Mi turno» para la copia de Turnos. Va después de sus estilos; el original no cambia. */
 :root[data-theme=dark]{color-scheme:dark;--bg:#0b1220;--panel:#131c2e;--ink:#f1f4f9;--muted:#a9b4c6;--line:#2a3751;--sign:#0b1220;--sign-ink:#f1f4f9;--tint:#1d2a44;
   --board:#f5a524;--board-ink:#1a1203;--soft:#14315f;--soft-ink:#f1f4f9;--soft-line:#2f62b8;--hivis:#ff8a3d;--hivis-soft:#2c1e15;--work:#1d2a44}
@@ -465,30 +468,28 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
   }
 
   let group = "", turnId = 0, open = false;   // plegado al empezar, para que los compañeros sigan a la vista
-  function rowHtml({ a, d, group: g, stand }) {
+  /* La misma tarjeta que en Escalas y en «Hoy», en pequeño y con las horas programadas. */
+  const dur = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)}`);
+  function cardHtml({ a, d, group: g, stand }) {
     const off = (a && a.off) || (d && d.off);
-    const route = a && d ? `${a.other} – ${d.other}` : a ? `Llega de ${a.other}` : `Sale a ${d.other}`;
-    const time = a && d ? `${clock(a.t)} – ${clock(d.t)}` : clock((a || d).t);
-    const info = [[a && a.no, d && d.no].filter(Boolean).join(" / "), stand && `Stand ${stand}`].filter(Boolean).join(" · ");
-    return `<li${off ? ' class="off"' : ""}><span class="vt">${time}</span><span class="vr"><b>${esc(route)}</b><small>${esc(info)}${off ? " · Cancelado" : ""}</small></span>${g ? `<span class="vg">${esc(g)}</span>` : ""}</li>`;
+    const stop = x => `<span class="vstop"><b>${esc(x ? x.other : "···")}</b>${x ? `<small>${esc(x.no)}</small>` : ""}</span>`;
+    const hour = x => `<span class="vh">${x ? clock(x.t) : "—"}</span>`;
+    return `<li${off ? ' class="off"' : ""}><div class="vhead"><span class="vroute">${stop(a)}<i>–</i>${stop(d)}</span>` +
+      `<span class="vtags">${off ? `<span class="vcancel">Cancelado</span>` : ""}${stand ? `<span class="vstand">Stand ${esc(stand)}</span>` : ""}${g ? `<span class="vg">${esc(g)}</span>` : ""}</span></div>` +
+      `<div class="vtimes">${hour(a)}<span class="vmid">${a && d ? dur(d.t - a.t) : ""}<span class="vbar"></span></span>${hour(d)}</div></li>`;
   }
-  /* Llegadas y salidas, sin cancelados, cuya hora cae dentro de las franjas. */
-  function count(list, slots) {
-    const n = k => list.filter(t => t[k] && !t[k].off && slots.some(s => t[k].t >= s.s && t[k].t < s.e)).length;
-    const a = n("a"), d = n("d");
-    return `${a} ${a === 1 ? "llegada" : "llegadas"}, ${d} ${d === 1 ? "salida" : "salidas"}`;
-  }
+  const count = list => list.filter(t => !((t.a && t.a.off) || (t.d && t.d.off))).length;   // sin cancelados
   function draw(el, list, slots) {
     const mine = list.filter(t => slots.some(s => inSlot(t, s)));
     const groups = [...new Set(mine.map(t => t.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
     const sel = groups.includes(group) ? group : "";
     const shown = mine.filter(t => !sel || t.group === sel);
-    el.innerHTML = `<details${open ? " open" : ""}><summary>Vuelos en este turno <small>${count(shown, slots)}</small></summary>` +
+    el.innerHTML = `<details${open ? " open" : ""}><summary>Vuelos en este turno <span class="vn">${count(shown)}</span></summary>` +
       (groups.length ? `<div class="vchips" role="group" aria-label="Filtrar por grupo">${["", ...groups].map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="${g === sel}">${esc(g || "Todos")}</button>`).join("")}</div>` : "") +
       slots.map((s, i) => {
         const part = shown.filter(t => inSlot(t, s));
-        return (slots.length > 1 ? `<p class="vpart">${i + 1}ª parte · ${s.from}–${s.to} · ${count(part, [s])}</p>` : "") +
-          (part.length ? `<ul class="vlist">${part.map(rowHtml).join("")}</ul>` : `<p class="muted">No hay vuelos de Ryanair en estas horas.</p>`);
+        return (slots.length > 1 ? `<p class="vpart">${i + 1}ª parte · ${s.from}–${s.to} · ${count(part)}</p>` : "") +
+          (part.length ? `<ul class="vlist">${part.map(cardHtml).join("")}</ul>` : `<p class="muted">No hay vuelos de Ryanair en estas horas.</p>`);
       }).join("") +
       `<p class="vnote">Horas programadas. Los retrasos se ven en Escalas.</p></details>`;
     el.querySelector("details").addEventListener("toggle", e => { open = e.target.open; });
@@ -612,7 +613,7 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
     </section>
   </div>
 </main>
-<footer><span class="nodata">Esta app no almacena datos: solo los analiza.</span><span id="appVersion">v2.14 &middot; Mi turno v1.4.0</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
+<footer><span class="nodata">Esta app no almacena datos: solo los analiza.</span><span id="appVersion">v2.14 &middot; Mi turno v1.4.1</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
 <dialog id="legal" aria-labelledby="legalTitle">
   <div class="lhead"><h2 id="legalTitle">Privacidad y aviso</h2><form method="dialog"><button class="btn ghost">Cerrar</button></form></div>
   <p class="key"><strong>Esta app no almacena datos: solo los analiza.</strong> El PDF se lee en tu dispositivo, no se envía a ningún sitio y la app lo olvida al cerrar la página.</p>
