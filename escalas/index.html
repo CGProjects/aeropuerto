@@ -329,7 +329,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.72 &middot; Mi turno v1.6.2</span>
+    <span id="appVersion">v1.72 &middot; Mi turno v1.7.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -586,7 +586,7 @@ function applyFr24(wanted) {
       // Llegada estimada (v1.44, sin AeroDataBox): despegue real + tiempo programado de calzo a calzo − 15 min
       // (rodaje en el origen y aquí). Sin la salida programada del origen, se queda la programada.
       if (!isNaN(takeoff) && x.originSched && x.sched && x.sched.ms > x.originSched) {
-        const est = Math.round((takeoff + (x.sched.ms - x.originSched) - TAXI) / 60e3) * 60e3;
+        const est = hubEtaOf(x) || Math.round((takeoff + (x.sched.ms - x.originSched) - TAXI) / 60e3) * 60e3;
         if (est !== x.t) { x.t = est; x.hm = clockText(est); x.late = Math.round((est - x.sched.ms) / 60000); changed = true; }
       }
       // Volando: ya despegó y no ha aterrizado. Antes de su hora estimada basta con el despegue; pasada
@@ -1180,6 +1180,29 @@ function hubList(h, all, cut, now, filtered) {
   list.innerHTML = all.length ? `<div class="grid">${out}</div>`
     : `<div class="empty">${filtered ? "Ninguna escala de tu turno coincide con la búsqueda o el grupo." : "No hay escalas en tu turno."}</div>`;
 }
+// ---------- Hora de llegada de Flightradar24 ----------
+// La calcula Flightradar24 con la posición del avión: más fiable que «despegue + tiempo de vuelo normal». Cuesta 8 créditos
+// por avión, así que se pide una vez por vuelo, ya volando y a una hora o menos de llegar; el servidor la guarda para todos.
+const hubEtas = new Map(), hubEtaAsked = new Map();
+const hubEtaKey = (x) => `${x.no}|${plannedAt(x)}`;
+const hubEtaOf = (x) => { const e = hubEtas.get(hubEtaKey(x)); return e && e > x.takeoff ? Math.round(e / 60e3) * 60e3 : 0; };
+async function hubAskEtas(flights) {
+  const now = Date.now();
+  if (state.day !== "hoy" || hubQuiet()) return;
+  const want = flights.arr.filter((x) => x.airborne && x.takeoff && x.t - now <= 60 * 60e3 && /^[A-Z0-9]{2}\d+$/.test(x.no) &&
+    !hubEtas.has(hubEtaKey(x)) && now - (hubEtaAsked.get(hubEtaKey(x)) || 0) > 5 * 60e3);
+  try {
+    for (let i = 0; i < want.length; i += 15) {
+      const part = want.slice(i, i + 15);
+      part.forEach((x) => hubEtaAsked.set(hubEtaKey(x), now));
+      const res = await fetch(`${WORKER}/eta?flights=${part.map((x) => x.no).join(",")}`);
+      if (!res.ok) break;
+      const j = await res.json();
+      for (const x of part) { const e = Date.parse((j[x.no] || {}).eta || ""); if (Math.abs(e - x.t) < 3 * 3600e3) hubEtas.set(hubEtaKey(x), e); }
+    }
+  } catch (e) { /* sin hora de Flightradar24: queda la estimada de siempre */ }
+  if (want.length) applyFr24(flights.arr);
+}
 // ---------- Para «Inicio» ----------
 // Sin Flightradar24 en directo, une cada salida con su llegada con la previsión por días anteriores: es el paso 0 de
 // addRegsFromFR24. El servidor la guarda: cada vuelo se mira una vez al día, se pida desde Inicio o desde Escalas.
@@ -1390,7 +1413,7 @@ async function enrichFromFR24(code, flights) {
       render();
     });
     if (!current()) return;
-    state.frNote = `Flightradar24: ${n} matrículas`;
+    state.frNote = `Flightradar24: ${n} matrículas`; await hubAskEtas(flights); if (!current()) return;
   } catch (e) {
     if (!current()) return;
     state.frNote = e instanceof TypeError ? "Flightradar24: sin conexión" : e.message;
