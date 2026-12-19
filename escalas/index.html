@@ -306,7 +306,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.72 &middot; Mi turno v1.1.0</span>
+    <span id="appVersion">v1.72 &middot; Mi turno v1.2.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1089,9 +1089,10 @@ function tellHub() {
   if (parent === window || !parent.hubLive || !state.data || state.error) return;
   const now = Date.now();
   const leg = (x) => x && { no: x.no, other: x.other, city: x.otherCity, model: x.model, reg: x.reg, gate: x.gate, sched: plannedAt(x), est: useT(x, now),
-    off: CANCELLED.includes(x.status), done: x.dir === "arr" ? hasLanded(x, now) : hasLeft(x, now) };
+    off: CANCELLED.includes(x.status), done: x.dir === "arr" ? hasLanded(x, now) : hasLeft(x, now), orig: x.originSched || null, took: x.dir === "arr" ? x.takeoff || null : null,
+    air: x.dir === "arr" && !hasLanded(x, now) && !x.notOff && !!(x.takeoff || x.airborne || IN_AIR.includes(x.status)) };
   parent.hubLive({ day: state.day, ready: !state.loading && /^Flightradar24/.test(state.frNote || ""),
-    turns: state.data.turns.map((t) => ({ a: leg(t.a), d: leg(t.d), group: (t.grid && t.grid.group) || "", stand: (t.grid && t.grid.stand) || "" })) });
+    turns: state.data.turns.map((t) => ({ a: leg(t.a), d: leg(t.d), group: (t.grid && t.grid.group) || "", stand: (t.grid && t.grid.stand) || "", stand2: t.stand || "" })) });
 }
 function render() {
   tellHub();

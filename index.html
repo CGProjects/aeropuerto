@@ -80,12 +80,43 @@ input[type=search]{width:100%;font:inherit;font-size:19px;padding:13px 15px;bord
 .cal .h{background:var(--amber);color:var(--ink)}.cal .h small{color:var(--ink)}
 .cal [aria-pressed=true]{border-color:#7dd3fc;box-shadow:0 0 0 1px #7dd3fc}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;color:var(--muted);font-size:14px;padding-top:22px}
+.small{font-size:15px}h2.big{font:700 28px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--text);margin:6px 0 0}
+.seg.mini{flex-wrap:nowrap}.seg.mini button{min-height:38px;padding:0 12px;font-size:15px}
+.vio{background:#c4b5fd;color:#1e1240}
+.hero{padding:15px}
+.chart{margin-top:14px}.ct{font-size:15px;font-weight:600;color:#c9dcfa;margin-bottom:4px}
+.plots{display:flex;gap:14px}.plot{position:relative;display:flex;min-width:0}
+.plot button{flex:1;min-width:0;border:0;background:none;padding:0 1px;display:flex;flex-direction:column}
+.plot .col{height:80px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid #4a6fae}
+.plot i{display:block;width:100%;max-width:24px;background:var(--amber);border-radius:4px 4px 0 0}.plot .past i{background:#6f8fc4}
+.plot em{font:700 17px/1.25 "Barlow Condensed";font-style:normal;color:#fff}
+.plot small{height:20px;font-size:13px;color:#c9dcfa;white-space:nowrap;text-align:left;padding-top:2px;overflow:visible}
+.plot button:hover .col{background:rgb(255 255 255/.08)}.plot [aria-pressed=true] .col{background:rgb(255 255 255/.16)}.plot [aria-pressed=true] i{background:#fff}
+.plot .mark{position:absolute;top:0;height:80px;border-left:3px solid #ff6a13;pointer-events:none}.plot .mark::before{content:"Ahora";position:absolute;top:-4px;left:4px;font-size:13px;font-weight:700;background:var(--blue);padding:0 3px;border-radius:4px}
+.tip{margin-top:8px}
+.t4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.t4 .card{padding:9px 4px;text-align:center}.t4 b{display:block;font-size:30px}.t4 span{font-size:14px;color:var(--muted)}.t4 button b{color:var(--amber)}
+.chg{display:block;width:100%;border:0;border-top:1px solid #6b3437;background:none;text-align:left;padding:8px 0}.chg small{color:#ffcdc9;font-size:15px}.chg:last-child{padding-bottom:0}
+.who{display:block;color:var(--muted);font-weight:500;font-size:15px}
+.list{display:flex;flex-direction:column;gap:10px}
+.fl{display:flex;flex-direction:column;gap:7px}.fl.ground{border:2px solid var(--amber)}.fl.done,.fl.off{background:none}.fl.off .route{text-decoration:line-through}
+.route{display:flex;align-items:center;gap:8px;font:700 32px/1 "Barlow Condensed","Arial Narrow",sans-serif}.route svg{width:22px;height:22px;fill:none;stroke:var(--muted);stroke-width:2.4}
+.city{color:var(--muted);font-size:16px}
+.legs{display:flex;align-items:flex-start;gap:12px}.h0{flex:none;min-width:62px}.h0:last-child{text-align:right}.h0 b{display:block;font:700 27px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}.h0 small{font-size:14px;color:var(--muted);font-weight:600}
+.h0 .bad{color:#ffaaa3}.h0 .good{color:#86efac}
+.mid{flex:1;text-align:center;min-width:0}.mid small{display:block;height:18px;font-size:14px;line-height:16px;color:var(--muted);white-space:nowrap}
+.track{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:var(--amber);border-radius:4px}.done .track i{background:#6f8fc4}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:14px;color:var(--muted);background:#1d2a44;border-radius:7px;padding:3px 8px}.tags b{color:var(--text)}
+.edge{font-size:15px;color:#c9dcfa}
+.gap{display:flex;align-items:center;gap:10px;color:#86efac;font-weight:600;font-size:15px}.gap::before,.gap::after{content:"";flex:1;border-top:2px dashed #2f5a46}
+.past>summary{cursor:pointer;font-weight:600;color:var(--muted);padding:12px 0}
 @media(min-width:900px){
   .nav{order:0;border:0;border-bottom:1px solid var(--line);padding:8px 24px;gap:8px}
   .nav button{flex:none;display:flex;align-items:center;gap:8px;font-size:17px;padding:8px 18px;min-height:44px}.nav svg{margin:0;width:22px;height:22px}
   .nav [aria-selected=true]{background:var(--amber);color:var(--ink)}
   .wrap{padding:24px}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px}.cal button{min-height:70px}
 }
+
+.fl>.s{flex-wrap:wrap;gap:6px 10px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -95,7 +126,27 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi turno">
-<meta name="robots" content="noindex, nofollow"></head>
+<meta name="robots" content="noindex, nofollow"><script>window.CIUDADES = { ...{
+  LHR: "Londres Heathrow", LGW: "Londres Gatwick", STN: "Londres Stansted", LTN: "Londres Luton", LCY: "Londres City",
+  MAN: "Mánchester", BHX: "Birmingham", BRS: "Bristol", EDI: "Edimburgo", GLA: "Glasgow", LPL: "Liverpool", EMA: "East Midlands",
+  DUB: "Dublín", ORK: "Cork", CDG: "París CDG", ORY: "París Orly", BVA: "París Beauvais", LYS: "Lyon", NTE: "Nantes",
+  BOD: "Burdeos", TLS: "Toulouse", MRS: "Marsella", NCE: "Niza", BSL: "Basilea", GVA: "Ginebra", ZRH: "Zúrich",
+  BRU: "Bruselas", CRL: "Charleroi", AMS: "Ámsterdam", EIN: "Eindhoven", RTM: "Róterdam", CGN: "Colonia", DUS: "Düsseldorf",
+  FRA: "Fráncfort", MUC: "Múnich", BER: "Berlín", HAM: "Hamburgo", STR: "Stuttgart", NUE: "Núremberg", VIE: "Viena",
+  FCO: "Roma", CIA: "Roma Ciampino", MXP: "Milán Malpensa", LIN: "Milán Linate", BGY: "Bérgamo", BLQ: "Bolonia",
+  NAP: "Nápoles", VCE: "Venecia", TSF: "Treviso", PSA: "Pisa", TRN: "Turín", BRI: "Bari", CTA: "Catania", PMO: "Palermo",
+  WAW: "Varsovia", WMI: "Varsovia Modlin", KRK: "Cracovia", WRO: "Breslavia", GDN: "Gdansk", POZ: "Poznan", KTW: "Katowice",
+  PRG: "Praga", BUD: "Budapest", OTP: "Bucarest", CPH: "Copenhague", ARN: "Estocolmo", OSL: "Oslo", HEL: "Helsinki",
+  ATH: "Atenas", IST: "Estambul", SAW: "Estambul Sabiha", RAK: "Marrakech", RBA: "Rabat", CMN: "Casablanca", TNG: "Tánger",
+  FEZ: "Fez", NDR: "Nador", ALG: "Argel", TUN: "Túnez", MLA: "Malta"
+}, ...{
+  MAD: "Madrid", BCN: "Barcelona", PMI: "Palma", AGP: "Málaga", ALC: "Alicante", SVQ: "Sevilla", VLC: "Valencia",
+  BIO: "Bilbao", IBZ: "Ibiza", MAH: "Menorca", TFN: "Tenerife Norte", TFS: "Tenerife Sur", LPA: "Gran Canaria",
+  ACE: "Lanzarote", FUE: "Fuerteventura", SPC: "La Palma", SCQ: "Santiago", VGO: "Vigo", LCG: "A Coruña",
+  OVD: "Asturias", SDR: "Santander", ZAZ: "Zaragoza", GRX: "Granada", XRY: "Jerez", MJV: "Murcia", RMU: "Murcia",
+  VLL: "Valladolid", PNA: "Pamplona", EAS: "San Sebastián", VIT: "Vitoria", REU: "Reus", GRO: "Girona",
+  LIS: "Lisboa", OPO: "Oporto", FAO: "Faro", MLN: "Melilla", LEI: "Almería", JCU: "Ceuta", BJZ: "Badajoz"
+} };</script></head>
 <body>
 <div id="tabs" class="nav" role="tablist" aria-label="Secciones">
   <button type="button" role="tab" data-tab="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3.500 2"/></svg>Hoy</button>
@@ -105,7 +156,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.1.0</span></footer>
+  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.2.0</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -156,7 +207,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const no = String(f.number || "").replace(/\s+/g, "");
     if (!m || !/^(FR|RK)\d+$/.test(no)) return null;
     const ap = f.movement.airport || {}, days = Math.round((Date.parse(m[1]) - Date.parse(dayKey)) / 864e5);
-    return { no, n: +no.slice(2), al: no.slice(0, 2), other: ap.iata || "···", city: ap.municipalityName || "", model: String((f.aircraft && f.aircraft.model) || ""), gate: f.movement.gate || "", t: days * 1440 + +m[2] * 60 + +m[3], off: /^Cancel/.test(f.status || "") };
+    return { no, n: +no.slice(2), al: no.slice(0, 2), other: ap.iata || "···", city: (window.CIUDADES || {})[ap.iata] || ap.municipalityName || "", orig: f.originSchedUtc ? Date.parse(f.originSchedUtc) : null, model: String((f.aircraft && f.aircraft.model) || ""), gate: f.movement.gate || "", t: days * 1440 + +m[2] * 60 + +m[3], off: /^Cancel/.test(f.status || "") };
   }
 
   /* Une cada llegada con su salida: primero por la parrilla; si no, la vuelta prevista (nº seguido, mismo
@@ -275,7 +326,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   const daysTo = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
   const S = { tab: "hoy", day: "hoy", data: null, me: null, q: "", reading: false, err: "", group: "", sel: null, turn: null,
-    flights: {}, live: null, asking: false };
+    flights: {}, live: null, asking: false, view: "lista", bin: null };
   const todayKey = () => madrid(Date.now() - 3 * 3600e3).key;          // el día cambia a las 03:00, como en Escalas
   const viewKey = () => (S.day === "hoy" ? todayKey() : addDay(todayKey(), 1));
   const title = () => cap((S.data.title || "").toLowerCase());
@@ -320,7 +371,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const key = x.day === "manana" ? addDay(todayKey(), 1) : todayKey();
     const rel = ms => { const p = madrid(ms); return daysTo(key, p.key) * 1440 + p.min; };
     const leg = l => l && { ...l, t: rel(l.sched), est: rel(l.est) };
-    S.live = { key, at: Date.now(), list: x.turns.map(t => times({ a: leg(t.a), d: leg(t.d), group: t.group, stand: t.stand })) };
+    S.live = { key, at: Date.now(), list: x.turns.map(t => times({ a: leg(t.a), d: leg(t.d), group: t.group, stand: t.stand, stand2: t.stand2 })) };
     if (x.ready) S.asking = false;
     if (S.tab === "hoy") render();
   };
@@ -401,16 +452,52 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   /* ---------- Trozos de pantalla ---------- */
   const card = (cls, h) => `<div class="card ${cls}">${h}</div>`;
   const tile = (v, l) => card("", `<div class="c">${v}</div><span class="m">${l}</span>`);
-  function turnCard(t, n) {
-    const st = state(t, n), l = late(t);
-    const chip = st === "off" ? ["Cancelado", "rd"] : l >= 15 ? [`+${l} min`, "rd"] : st === "done" ? ["Hecha", ""] : st === "ground" ? ["En tierra", "amb"]
-      : S.day !== "hoy" ? null : t.s <= n ? ["Ahora", "sky"] : [`En ${dur(t.s - n)}`, t.s - n <= 60 ? "sky" : ""];
-    return `<button type="button" class="card" data-turn="${esc(id(t))}"><span class="s"><span class="c l">${esc(name(t))}</span>${chip ? `<span class="chip ${chip[1]}">${chip[0]}</span>` : ""}</span>` +
-      `<span class="m">${[span(t), t.stand && `Stand ${esc(t.stand)}`, esc(t.group)].filter(Boolean).join(" · ")}</span></button>`;
+  const ms2 = ms => clock(madrid(ms).min);
+  /* Tarjeta de un vuelo: ruta, ciudades, horas con barra y etiquetas. Lo programado, en grande; lo real o estimado, debajo. */
+  function chipOf(t, n) {
+    const st = state(t, n);
+    if (st === "off") return ["Cancelado", "rd"];
+    if (st === "done") return ["Hecho", ""];
+    if (st === "ground") return [t.e > n ? `Sale en ${dur(t.e - n)}` : "Saliendo", "amb"];
+    if (S.day !== "hoy") return null;
+    if (t.a) return [t.a.air ? `Volando · ${dur(Math.max(0, t.s - n))}` : t.s > n ? `Llega en ${dur(t.s - n)}` : "Por llegar", t.a.air ? "vio" : t.s - n <= 60 ? "sky" : ""];
+    return [t.e > n ? `Sale en ${dur(t.e - n)}` : "Saliendo", t.e - n <= 60 ? "sky" : ""];
+  }
+  function side(l, none, right) {
+    if (!l) return `<span class="h0"><b>—</b><small>${none}</small></span>`;
+    const x = est(l) - l.t;
+    return `<span class="h0"><b>${clock(l.t)}</b><small class="${x >= 5 ? "bad" : x <= -5 ? "good" : ""}">${x ? `${l.done ? "Real" : "Est."} ${clock(est(l))} (${x > 0 ? "+" : "−"}${Math.abs(x)})` : right ? "sale" : "llega"}</small></span>`;
+  }
+  const isTight = t => t.a && t.d && late(t) >= 5 && t.e - t.s < 30;
+  function flightCard(t, n, slots) {
+    const st = state(t, n), chip = chipOf(t, n), { a, d } = t, sl = slots.find(s => mine(t, s));
+    const w = st === "done" ? 100 : st === "ground" ? Math.min(100, Math.max(4, (n - t.s) / Math.max(1, t.e - t.s) * 100)) : 0;
+    const tags = [t.stand ? `Stand <b>${esc(t.stand)}</b>` : t.stand2 ? `Stand <b>${esc(t.stand2)}</b> (previsto)` : "", t.group && `Grupo <b>${esc(t.group)}</b>`, d && d.gate && `Puerta <b>${esc(d.gate)}</b>`,
+      esc((d && d.model) || (a && a.model) || ""), d && st !== "done" && st !== "off" && `Cierre embarque <b>${isTight(t) ? `${clock(est(d) - 10)}</b> (estimado)` : `${clock(d.t - 15)}</b>`}`].filter(Boolean);
+    const edge = !sl || st === "done" ? "" : a && d && t.s < sl.s ? "Ya está en tierra cuando entras" : a && d && t.e > sl.e ? "Sale después de acabar tu turno" : "";
+    return `<button type="button" class="card fl ${st}" data-turn="${esc(id(t))}"><span class="s"><span class="route">${a ? esc(a.other) : "···"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6l-6 6"/></svg>${d ? esc(d.other) : "···"}</span>${chip ? `<span class="chip ${chip[1]}">${chip[0]}</span>` : ""}</span>` +
+      `<span class="city">${a ? `De ${esc(a.city || a.other)}` : ""}${a && d ? (a.other === d.other ? " y vuelve" : ` a ${esc(d.city || d.other)}`) : d ? `A ${esc(d.city || d.other)}` : ""} · ${esc([a && a.no, d && d.no].filter(Boolean).join(" / "))}</span>` +
+      `<span class="legs">${side(a, "sin llegada")}<span class="mid"><small>${a && d ? `${dur(d.t - a.t)} de escala` : ""}</small><span class="track"><i style="width:${w}%"></i></span></span>${side(d, "sin salida", true)}</span>` +
+      (tags.length ? `<span class="tags">${tags.map(x => `<span>${x}</span>`).join("")}</span>` : "") + (edge ? `<span class="edge">${edge}</span>` : "") + `</button>`;
+  }
+  /* Aviones en tierra cada media hora del turno. Se toca una barra para ver solo esos vuelos. */
+  function chart(list, slots, n) {
+    const bins = slots.map(sl => { const o = []; for (let m = sl.s; m < sl.e; m += 30) { const e = Math.min(m + 30, sl.e); o.push({ s: m, e, k: list.filter(t => box(t).s < e && box(t).e > m).length }); } return o; });
+    const flat = bins.flat(), max = Math.max(1, ...flat.map(b => b.k)), peak = flat.findIndex(b => b.k === max), step = flat.length > 18 ? 120 : 60;
+    let i = -1;
+    return `<div class="chart"><div class="ct">Aviones en tierra durante tu turno</div><div class="plots">${bins.map((bs, j) => {
+      const sl = slots[j], on = S.day === "hoy" && n >= sl.s && n < sl.e;
+      return `<div class="plot" style="flex:${bs.length}">${bs.map(b => {
+        i++;
+        const sel = S.bin && S.bin.s === b.s;
+        return `<button type="button" class="${S.day === "hoy" && b.e <= n ? "past" : ""}" data-bin="${b.s}" data-end="${b.e}" aria-pressed="${!!sel}" aria-label="De ${clock(b.s)} a ${clock(b.e)}: ${pl(b.k, "avión", "aviones")}" title="${clock(b.s)}–${clock(b.e)}: ${pl(b.k, "avión", "aviones")}">` +
+          `<span class="col">${i === peak || sel ? `<em>${b.k}</em>` : ""}<i style="height:${b.k ? Math.max(5, b.k / max * 58) : 2}px"></i></span><small>${b.s % step === 0 || b.s === sl.s ? clock(b.s).replace(/:00$/, "h") : ""}</small></button>`;
+      }).join("")}${on ? `<span class="mark" style="left:${(n - sl.s) / (sl.e - sl.s) * 100}%"></span>` : ""}</div>`;
+    }).join("")}</div></div>`;
   }
   function matesHtml(key) {
     const m = mates(key);
-    return m.length ? `<details class="card" data-keep="mates"><summary>${pl(m.length, "persona más", "personas más")} con tu mismo turno</summary><ul>${m.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : card("", "Nadie más tiene tu mismo turno.");
+    return m.length ? `<details class="card" data-keep="mates"><summary>${pl(m.length, "persona más", "personas más")} con tu mismo turno<small class="who">${esc(m.slice(0, 3).map(x => cap((x.split(",")[1] || x).trim())).join(", "))}${m.length > 3 ? ` y ${m.length - 3} más` : ""}</small></summary><ul>${m.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : card("", "Nadie más tiene tu mismo turno.");
   }
   function nextHtml(after) {
     const d = S.data.days.find(x => x.key > after && worked(x.key));
@@ -475,53 +562,68 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const grp = groups.includes(S.group) ? S.group : "", list = all.filter(t => !grp || t.group === grp).sort((a, b) => a.s - b.s || a.e - b.e);
     const ok = list.filter(t => !off(t)), up = ok.filter(t => state(t, n) === "next"), ground = ok.filter(t => state(t, n) === "ground").sort((a, b) => a.e - b.e);
 
-    const when = n < first.s ? `Entras en ${dur(first.s - n)}` : cur ? `Quedan ${dur(cur.e - n)}${split ? " de esta parte" : ""}` : coming ? `Descanso: vuelves en ${dur(coming.s - n)}` : "Turno terminado";
-    let L = card("blue", `<div class="k">${when}</div><div class="c ${split ? "l" : "x"}">${label(shift)}</div><div>${dur(total(shift))}${grp ? ` · Grupo ${esc(grp)}` : ""}${split ? " · Turno partido" : ""}</div>`);
-    if (!cur && !coming) L += nextHtml(key);
-    const simple = h => top + `<div class="cols"><div>${L}${h}</div><div>${matesHtml(key)}</div></div>`;
+    const when = n < first.s ? `Entras en ${dur(first.s - n)}` : cur ? `Te quedan ${dur(cur.e - n)}${split ? " de esta parte" : ""}` : coming ? `Descanso: vuelves en ${dur(coming.s - n)}` : "Turno terminado";
+    const g = gaps(ok, slots), big = g.slice().sort((a, b) => (b.e - b.s) - (a.e - a.s))[0], free = today && cur && g.find(x => x.s <= n && x.e > n);
+    const hero = x => `<div class="card blue hero"><div class="s"><span class="k">${when}</span><span class="k">${dur(total(shift))}${split ? " · Partido" : ""}</span></div><div class="c ${split ? "l" : "x"}">${label(shift)}</div>${x}</div>` + (!cur && !coming ? nextHtml(key) : "");
+    const simple = h => top + `<div class="cols"><div>${hero("")}${h}</div><div>${matesHtml(key)}</div></div>`;
     if (f.wait) return simple(card("", "Los vuelos de mañana se podrán ver a partir de las 22:30."));
     if (!f.list) return simple(f.err ? card("", `<p>No se han podido cargar los vuelos.</p><button type="button" class="link" data-do="retry">Reintentar</button>`) : card("", "Buscando los vuelos de tu turno…"));
 
+    const live = S.live && S.live.key === key, inside = m => slots.some(s => m >= s.s && m < s.e), bad = ok.filter(t => late(t) >= 15);
+    let L = hero(chart(ok, slots, n) + (free ? `<div class="tip"><b>Ahora estás libre</b> hasta las ${clock(free.e)}</div>` : big && big.e - big.s >= 10 ? `<div class="tip">Rato libre más largo: <b>${dur(big.e - big.s)}</b>, a las ${clock(big.s)}</div>` : ""));
+    const num = (v, l) => `<div class="card"><b class="c">${v}</b><span>${l}</span></div>`;
+    const na = ok.filter(t => t.a && inside(t.a.t)).length, nd = ok.filter(t => t.d && inside(t.d.t)).length;
+    L += `<div class="t4">${num(na, na === 1 ? "llegada" : "llegadas")}${num(nd, nd === 1 ? "salida" : "salidas")}${today ? num(ground.length, "en tierra") : num(ok.length, "vuelos")}` +
+      (!today ? num(list.length - ok.length, "cancelados") : `<button type="button" class="card" data-do="live"${S.asking ? " disabled" : ""}><b class="c">${S.asking ? "…" : live ? bad.length : "Ver"}</b><span>${bad.length === 1 && live ? "retraso" : "retrasos"}</span></button>`) + `</div>`;
+    if (today && !live && !S.asking) L += `<p class="m small">Son horas programadas. Toca «Ver retrasos» para saber si cambian.</p>`;
+    if (S.asking) L += `<p class="m small" role="status">Comprobando retrasos…</p>`;
+    if (live) L += `<p class="m small">Retrasos vistos a las ${clock(madrid(S.live.at).min)}. Toca el número para actualizar.</p>`;
+
     // Retrasos que te afectan
-    for (const t of ground.concat(up).filter(t => late(t) >= 15).slice(0, 2)) {
-      const nx = grp && up.find(x => x !== t && x.s0 >= t.e0), is = nx && box(nx).s - box(t).e, was = nx && nx.s0 - t.e0;
-      L += card("red", `<div class="k">Cambio en tu turno</div><div class="c l">${esc(name(t))}: +${late(t)} min</div>` +
-        (nx ? `<div>${is >= 0 ? `Te quedan ${dur(is)} hasta` : `Coincide ${dur(-is)} con`} ${esc(name(nx))}${was > 0 ? `, en vez de ${dur(was)} libres` : ""}.</div>` : ""));
-    }
-    // Ahora y después
-    if (ground.length) {
-      const t = ground[0], w = Math.min(100, Math.max(0, (n - t.s) / Math.max(1, t.e - t.s) * 100));
-      L += `<button type="button" class="card am" data-turn="${esc(id(t))}"><span class="s"><span class="k">Ahora, en tierra</span><span class="k">${t.stand ? `Stand ${esc(t.stand)}` : ""}</span></span><span class="c x" style="display:block">${esc(name(t))}</span>` +
-        `<span class="c l">${t.e > n ? `Sale en ${dur(t.e - n)}` : "Saliendo"}</span><span class="prog" style="display:block"><i style="width:${w}%"></i></span><span class="s"><b>${clock(t.s)}</b><b>${clock(t.e)}</b></span></button>` +
-        ground.slice(1).map(x => turnCard(x, n)).join("");
-    }
-    const g = gaps(ok, slots), big = g.slice().sort((a, b) => (b.e - b.s) - (a.e - a.s))[0], free = today && cur && g.find(x => x.e > n);
-    if (free) L += card("", `<div class="s"><span>${free.s <= n ? "Libre ahora" : `Libre a las ${clock(free.s)}`}</span><b>${free.s <= n ? `hasta las ${clock(free.e)}` : dur(free.e - free.s)}</b></div>`);
-    if (n < last.e) {
-      L += `<div class="t2">${tile(ok.length, `${ok.length === 1 ? "escala" : "escalas"} ${grp ? `de ${esc(grp)}` : "en tu horario"}`)}${tile(big ? dur(big.e - big.s) : "0 min", big ? `rato libre más largo, a las ${clock(big.s)}` : "sin aviones")}</div>`;
-      if (up.length) L += `<h2>${n < first.s ? "Para empezar" : "Siguientes"}</h2>` + up.slice(0, 3).map(t => turnCard(t, n)).join("");
-    }
+    const hit = ground.concat(up).filter(t => late(t) >= 15).slice(0, 4);
+    if (hit.length) L += `<div class="card red"><div class="k">Cambios en tu turno</div>${hit.map(t => {
+      const nx = grp && up.find(x => x !== t && x.s0 >= t.e0), is = nx && box(nx).s - box(t).e;
+      return `<button type="button" class="chg" data-turn="${esc(id(t))}"><span class="s"><b>${esc(name(t))}</b><b>+${late(t)} min</b></span>${nx ? `<small>${is >= 0 ? `Te quedan ${dur(is)} hasta` : `Coincide ${dur(-is)} con`} ${esc(name(nx))}</small>` : ""}</button>`;
+    }).join("")}</div>`;
     L += matesHtml(key);
 
-    // Línea de tiempo
-    const live = S.live && S.live.key === key;
-    const R = (groups.length ? `<div class="seg" role="group" aria-label="Grupo">${["", ...groups].map(x => `<button type="button" data-group="${esc(x)}" aria-pressed="${x === grp}">${esc(x || "Todas")}</button>`).join("")}</div>${grp ? "" : `<p class="m">Toca tu grupo para ver solo tus aviones.</p>`}`
-      : `<p class="m">Nadie ha subido la parrilla de este día: ves todas las escalas de tu horario, no solo las de tu grupo.</p>`) +
-      `<div class="s"><span class="m">${S.asking ? "Comprobando retrasos…" : live ? `Retrasos vistos a las ${clock(madrid(S.live.at).min)}` : "Horas programadas, sin retrasos"}</span>${S.asking || !today ? "" : `<button type="button" class="link" data-do="live">${live ? "Actualizar" : "Ver retrasos"}</button>`}</div>` +
-      (list.length ? timeline(list, slots, n) : card("", "No hay vuelos de Ryanair en tu horario."));
-    return top + `<div class="cols"><div>${L}</div><div><h2>Tu turno en línea</h2>${R}</div></div>`;
+    // Vuelos posibles
+    const done = list.filter(t => ["done", "off"].includes(state(t, n))), bin = S.bin, cards = l => l.map(t => flightCard(t, n, slots)).join("");
+    let R = `<div class="s"><h2 class="big">${grp ? `Tus vuelos, ${esc(grp)}` : "Vuelos posibles"}</h2><div class="seg mini" role="group" aria-label="Forma de verlo">${[["lista", "Lista"], ["linea", "Línea"]].map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${k === S.view}">${l}</button>`).join("")}</div></div>`;
+    R += groups.length ? `<div class="seg" role="group" aria-label="Grupo">${["", ...groups].map(x => `<button type="button" data-group="${esc(x)}" aria-pressed="${x === grp}">${esc(x || "Todos")}</button>`).join("")}</div>${grp ? "" : `<p class="m small">Toca tu grupo para ver solo los tuyos.</p>`}`
+      : `<p class="m small">Son todos los que pueden tocarte en tu horario. Cuando alguien suba la parrilla en Escalas, podrás elegir tu grupo.</p>`;
+    if (!list.length) R += card("", "No hay vuelos de Ryanair en tu horario.");
+    else if (S.view === "linea") R += timeline(list, slots, n);
+    else if (bin) {
+      const l = list.filter(t => box(t).s < bin.e && box(t).e > bin.s);
+      R += `<div class="s"><h2>De ${clock(bin.s)} a ${clock(bin.e)}: ${pl(l.length, "vuelo", "vuelos")}</h2><button type="button" class="link" data-do="allbins">Ver todos</button></div><div class="list">${cards(l)}</div>`;
+    } else {
+      if (ground.length) R += `<h2>En tierra ahora</h2><div class="list">${cards(ground)}</div>`;
+      if (up.length) {
+        const rest = g.filter(x => x.e > Math.max(n, first.s) && x.e - x.s >= 15);
+        R += `<h2>${today ? "Próximos" : "Por orden"}</h2><div class="list">`;
+        for (const t of up.slice().sort((a, b) => box(a).s - box(b).s)) {
+          while (rest.length && rest[0].e <= box(t).s) { const x = rest.shift(); R += `<div class="gap"><span>Libre ${dur(x.e - Math.max(x.s, today ? n : x.s))}</span></div>`; }
+          R += flightCard(t, n, slots);
+        }
+        R += `</div>`;
+      }
+      if (done.length) R += `<details class="past" data-keep="done"${ground.length || up.length ? "" : " open"}><summary>Ya hechos o cancelados (${done.length})</summary><div class="list">${cards(done)}</div></details>`;
+    }
+    return top + `<div class="cols"><div>${L}</div><div>${R}</div></div>`;
   }
 
   /* ---------- Detalle de una escala ---------- */
   function detailHtml() {
     const t = (flightsOf(viewKey()).list || []).find(x => id(x) === S.turn), back = `<button type="button" class="link" data-do="back">‹ Volver</button>`;
     if (!t) return back + card("", "Esta escala ya no está en la lista.");
-    const { a, d } = t, tight = a && d && late(t) >= 5 && t.e - t.s < 30;
-    const side = (l, w) => (l ? card("", `<span class="k">${w}</span><div class="c x">${clock(l.t)}</div>${est(l) !== l.t ? `<b class="${est(l) > l.t ? "err" : ""}">${l.done ? "Real" : "Estimada"} ${clock(est(l))}</b>` : ""}`) : "");
-    const rows = [["Llegada", a && `${a.no} · ${a.city || a.other}`], ["Salida", d && `${d.no} · ${d.city || d.other}`], ["Stand", t.stand], ["Puerta", d && d.gate], ["Grupo", t.group],
+    const { a, d } = t, tight = isTight(t);
+    const half = (l, w) => (l ? card("", `<span class="k">${w}</span><div class="c x">${clock(l.t)}</div>${est(l) !== l.t ? `<b class="${est(l) > l.t ? "err" : ""}">${l.done ? "Real" : "Estimada"} ${clock(est(l))}</b>` : ""}`) : "");
+    const rows = [["Llegada", a && `${a.no} · ${a.city || a.other}`], ["Salida", d && `${d.no} · ${d.city || d.other}`],
+      [a && `Salida de ${a.other}`, a && [a.orig && `Prog. ${ms2(a.orig)}`, a.took && `Real ${ms2(a.took)}`].filter(Boolean).join(" · ")], ["Tiempo de escala", a && d && dur(d.t - a.t)], ["Stand", t.stand || (t.stand2 && `${t.stand2} (previsto)`)], ["Puerta", d && d.gate], ["Grupo", t.group],
       ["Cierre muelle", d && clock(d.t - 60)], ["Cierre embarque", d && (tight ? `${clock(est(d) - 10)} (estimado)` : clock(d.t - 15))],
       ["Avión", (d && d.model) || (a && a.model)], ["Matrícula", (a && a.reg) || (d && d.reg)]].filter(r => r[1]);
-    return `<div style="max-width:620px;width:100%;display:flex;flex-direction:column;gap:12px">${back}<h1 class="x">${esc(name(t))}</h1>${off(t) ? `<span class="chip rd" style="align-self:flex-start">Cancelado</span>` : ""}<div class="t2">${side(a, "Llega")}${side(d, "Sale")}</div>` +
+    return `<div style="max-width:620px;width:100%;display:flex;flex-direction:column;gap:12px">${back}<h1 class="x">${esc(name(t))}</h1>${off(t) ? `<span class="chip rd" style="align-self:flex-start">Cancelado</span>` : ""}<div class="t2">${half(a, "Llega")}${half(d, "Sale")}</div>` +
       card("", rows.map(r => `<div class="f"><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join("")) + `<button type="button" class="btn" data-do="escalas">Abrir Escalas</button></div>`;
   }
 
@@ -547,7 +649,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     if (S.data && !S.me && focus && focus.id === "who" && !S.reading) return;   // no interrumpir a quien está escribiendo
     const open = new Set([...v.querySelectorAll("details[open][data-keep]")].map(d => d.dataset.keep)), y = $("own").scrollTop;
     v.innerHTML = !S.data ? startHtml() : !S.me ? whoHtml() : S.tab === "mes" ? mesHtml() : S.turn ? detailHtml() : hoyHtml();
-    for (const d of v.querySelectorAll("details[data-keep]")) d.open = open.has(d.dataset.keep);
+    for (const d of v.querySelectorAll("details[data-keep]")) d.open = d.open || open.has(d.dataset.keep);
     $("own").scrollTop = y;
   }
   const fresh = () => { render(); $("own").scrollTop = 0; };
@@ -558,8 +660,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   $("view").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
-    if (d.me !== undefined) { S.me = d.me; S.q = ""; fresh(); }
-    else if (d.day) { S.day = d.day; fresh(); }
+    if (d.me !== undefined) { S.me = d.me; S.q = ""; frames.turnos.contentWindow.hubPerson(S.me); fresh(); }
+    else if (d.day) { S.day = d.day; S.bin = null; fresh(); }
+    else if (d.view) { S.view = d.view; S.bin = null; render(); }
+    else if (d.bin) {
+      S.bin = S.bin && S.bin.s === +d.bin ? null : { s: +d.bin, e: +d.end }; S.view = "lista"; render();
+    }
+    else if (d.do === "allbins") { S.bin = null; render(); }
     else if (d.group !== undefined) { S.group = d.group; render(); }
     else if (d.turn) { back = $("own").scrollTop; S.turn = d.turn; fresh(); }
     else if (d.sel) { S.sel = d.sel; render(); }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -344,6 +344,33 @@ footer button{border:0;background:none;padding:6px 4px;color:var(--ink);text-dec
 .vg{flex:none;font-weight:700;background:var(--soft);color:var(--soft-ink);border-radius:6px;padding:3px 10px}
 .vlist .off b,.vlist .off .vt{text-decoration:line-through;color:var(--muted)}
 .vuelos .vnote{font-size:13.5px;color:var(--muted)}
+/* Colores y formas de «Mi turno» para la copia de Turnos. Va después de sus estilos; el original no cambia. */
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1220;--panel:#131c2e;--ink:#f1f4f9;--muted:#a9b4c6;--line:#2a3751;--sign:#0b1220;--sign-ink:#f1f4f9;--tint:#1d2a44;
+  --board:#f5a524;--board-ink:#1a1203;--soft:#14315f;--soft-ink:#f1f4f9;--soft-line:#2f62b8;--hivis:#ff8a3d;--hivis-soft:#2c1e15;--work:#1d2a44}
+body{font-size:17px}
+header{padding:18px 18px 4px}
+header h1{font-size:36px;letter-spacing:0}header h1 .arrow{display:none}
+main{padding:14px 18px 28px}
+.filebox strong{font-size:20px}.filebox small{color:var(--muted)}
+.btn{background:#2f62b8;border:1.5px solid #2f62b8;color:#fff;border-radius:13px;font-weight:700}.btn:hover{background:#3b72cf}
+.btn.ghost{background:none;border-color:#46567a;color:var(--ink)}
+section,.pdfs,#legal{border-radius:15px}
+section h2,#dayTitle{font-weight:700;font-size:24px}
+.modes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;box-shadow:none}
+.modes button{flex:1;border:0;border-radius:9px;min-height:42px;padding:8px 12px;font:600 17px/1.1 Barlow,"Segoe UI",sans-serif}
+.modes button.on{background:var(--board);color:var(--board-ink)}
+.modes.sub{background:none;border:0;padding:0}.modes.sub button{border-radius:12px;font-size:16px}
+#search,#rankSearch,#vacSearch,#vacSort{border-radius:12px;border-width:1px;padding:11px 14px;font-size:17px;background:var(--bg)}
+.person{font-size:16px;padding:10px;border-radius:9px}
+.day{border-radius:8px}.day.work{border-color:transparent}.day.off{border-color:transparent}
+.shift{border-radius:15px;padding:13px 16px}
+:is(#summary) summary{background:#14315f;color:#f1f4f9;border:1px solid #2f62b8;border-radius:13px}#summary summary:hover{background:#1b3e76}
+.stile{border-radius:13px}.stile.total{background:#1d2a44;border-color:#46567a}
+.tag{border-radius:7px}mark.hit{color:#1a1203}
+.drop{border:1px solid var(--line);background:var(--panel);border-radius:15px;min-height:40vh}.drop h2{font-size:36px}
+.error{background:#3a1719;color:#ffb9b3;border:1px solid #ff8a80}
+.vuelos{border-radius:15px;border-color:var(--line)}
+@media(max-width:600px){.modes:not(.sub) button{padding:8px 4px;font-size:16px;white-space:nowrap}}
 </style>
 <script>
 /* Vuelos del turno: lo usan la pantalla «Hoy» y la copia de Turnos.
@@ -392,7 +419,7 @@ footer button{border:0;background:none;padding:6px 4px;color:var(--ink);text-dec
     const no = String(f.number || "").replace(/\s+/g, "");
     if (!m || !/^(FR|RK)\d+$/.test(no)) return null;
     const ap = f.movement.airport || {}, days = Math.round((Date.parse(m[1]) - Date.parse(dayKey)) / 864e5);
-    return { no, n: +no.slice(2), al: no.slice(0, 2), other: ap.iata || "···", city: ap.municipalityName || "", model: String((f.aircraft && f.aircraft.model) || ""), gate: f.movement.gate || "", t: days * 1440 + +m[2] * 60 + +m[3], off: /^Cancel/.test(f.status || "") };
+    return { no, n: +no.slice(2), al: no.slice(0, 2), other: ap.iata || "···", city: (window.CIUDADES || {})[ap.iata] || ap.municipalityName || "", orig: f.originSchedUtc ? Date.parse(f.originSchedUtc) : null, model: String((f.aircraft && f.aircraft.model) || ""), gate: f.movement.gate || "", t: days * 1440 + +m[2] * 60 + +m[3], off: /^Cancel/.test(f.status || "") };
   }
 
   /* Une cada llegada con su salida: primero por la parrilla; si no, la vuelta prevista (nº seguido, mismo
@@ -497,7 +524,7 @@ footer button{border:0;background:none;padding:6px 4px;color:var(--ink);text-dec
 <body>
 <header>
   <div class="hbar">
-    <h1><span class="arrow">↗</span>Lector de horarios PDF</h1>
+    <h1>Turnos</h1>
     <div class="filebox" id="filebox">
       <div class="text"><strong id="fileName">Ningún horario cargado</strong><small id="fileInfo">Carga el PDF de horarios del mes</small></div>
       <button type="button" class="btn" id="pick">Abrir PDF</button>
@@ -585,7 +612,7 @@ footer button{border:0;background:none;padding:6px 4px;color:var(--ink);text-dec
     </section>
   </div>
 </main>
-<footer><span class="nodata">Esta app no almacena datos: solo los analiza.</span><span id="appVersion">v2.14 &middot; Mi turno v1.1.0</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
+<footer><span class="nodata">Esta app no almacena datos: solo los analiza.</span><span id="appVersion">v2.14 &middot; Mi turno v1.2.0</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
 <dialog id="legal" aria-labelledby="legalTitle">
   <div class="lhead"><h2 id="legalTitle">Privacidad y aviso</h2><form method="dialog"><button class="btn ghost">Cerrar</button></form></div>
   <p class="key"><strong>Esta app no almacena datos: solo los analiza.</strong> El PDF se lee en tu dispositivo, no se envía a ningún sitio y la app lo olvida al cerrar la página.</p>
@@ -1232,7 +1259,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   const isPdf = f => /\.pdf$/i.test(f.name) || f.type === "application/pdf";
 
-  window.hubOpen = openFile; window.hubStats = personStats;
+  window.hubOpen = openFile; window.hubStats = personStats; window.hubPerson = n => { if (data && data.people[n]) { person = n; shiftSel = null; render(); } };
   async function openFile(file) {
     if (top === "multi") setTop("crew");
     $("fileName").textContent = file.name;
