@@ -72,7 +72,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.nums .card{text-align:center;padding:10px 4px}.nums b{font:700 30px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.am{color:var(--amber)}
 .esc{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.k+.esc{margin-top:7px}.esc:last-child{padding-bottom:0}.esc>span:last-child{text-align:right}.esc b{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
 .chart{display:flex;gap:3px;height:104px;margin:8px 0 6px}.chart i{position:relative;flex:1;min-width:0;padding-bottom:20px;display:flex;flex-direction:column;justify-content:flex-end;font-style:normal}.chart u{display:block;min-height:2px;border-radius:3px 3px 0 0;background:#4b83e0}.chart .past u{background:#3a4866}.chart .busy u{background:var(--amber)}
-.chart em{position:absolute;inset:auto 0 0;height:20px;font:400 12px/20px Barlow,sans-serif;color:var(--muted);white-space:nowrap;display:flex;justify-content:center}
+.chart em{position:absolute;inset:auto 0 0;height:20px;font:600 13px/20px "Barlow Condensed","Arial Narrow",sans-serif;color:var(--muted);white-space:nowrap;display:flex;justify-content:center}@media(max-width:350px){.chart em{font-size:10.5px}}
 .wx{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:4px 0}.wx b{font:700 44px/1 "Barlow Condensed","Arial Narrow",sans-serif}.wx>small{text-align:right}
 .dia a{color:var(--muted);font-size:13px}.nota{font-size:14px;color:var(--muted)}
 </style>
@@ -94,7 +94,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.7.1</span></footer>
+  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.7.3</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -185,7 +185,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const all = Array.from({ length: to - from + 1 }, (_, i) => from + i), name = x => String(x % 24).padStart(2, "0");
     const top = keys.reduce((a, b) => (hours[b] > hours[a] ? b : a));
     return `<button type="button" class="card" data-go="escalas"><span class="k">Vuelos por hora</span><span class="chart" aria-hidden="true">` +
-      all.map(x => `<i class="${x < cur ? "past" : (hours[x] || 0) >= 5 ? "busy" : ""}"><u style="height:${((hours[x] || 0) / max * 100).toFixed(0)}%"></u><em>${x % 6 === 0 ? name(x) : ""}</em></i>`).join("") +
+      all.map(x => `<i class="${x < cur ? "past" : (hours[x] || 0) >= 5 ? "busy" : ""}"><u style="height:${((hours[x] || 0) / max * 100).toFixed(0)}%"></u><em>${name(x)}</em></i>`).join("") +
       `</span><small>Hora con más vuelos: las ${name(top)}:00, con ${hours[top]}. En ámbar, 5 o más.</small></button>`;
   }
 
