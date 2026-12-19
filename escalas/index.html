@@ -329,7 +329,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.72 &middot; Mi turno v1.5.0</span>
+    <span id="appVersion">v1.72 &middot; Mi turno v1.6.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1180,6 +1180,26 @@ function hubList(h, all, cut, now, filtered) {
   list.innerHTML = all.length ? `<div class="grid">${out}</div>`
     : `<div class="empty">${filtered ? "Ninguna escala de tu turno coincide con la búsqueda o el grupo." : "No hay escalas en tu turno."}</div>`;
 }
+// ---------- Para «Inicio» ----------
+// Los vuelos de hoy, resumidos, para la portada de la app. Si la lista tiene más de 10 min, se pide otra vez
+// (no es Flightradar24: no gasta créditos); si falló, cada minuto.
+let hubTried = Date.now();
+const hubTell = () => { if (parent !== window && parent.hubCambio) parent.hubCambio(); };
+window.hubResumen = () => {
+  const now = Date.now();
+  if (!state.loading) {
+    if (state.day !== "hoy") setDay("hoy");
+    else if (now - Math.max(hubTried, state.loadedAt || 0) > (state.error || !state.data ? 60e3 : 10 * 60e3)) { hubTried = now; load(); }
+  }
+  if (!state.data || state.day !== "hoy") return { err: state.loading ? "" : state.error };
+  const fly = (x, arr) => x && { no: x.no, other: x.other, arr, hm: clockText(plannedAt(x)), t: useT(x, now), done: arr ? hasLanded(x, now) : hasLeft(x, now), off: CANCELLED.includes(x.status) };
+  const turns = state.data.turns.map((t) => {
+    const c = classify(t, now), a = fly(t.a, true), d = fly(t.d, false);
+    return { a, d, kind: c.kind, label: c.label, off: c.chip === "cancel", stand: (t.grid && t.grid.stand) || "", at: c.kind === "ground" ? (d ? d.t : Infinity) : (a || d).t };
+  });
+  const all = turns.flatMap((t) => [t.a, t.d]).filter(Boolean);
+  return { now, hm: clockText(now), turns, moves: all.filter((x) => !x.off), cancel: all.filter((x) => x.off).length };
+};
 function render() {
   const now = Date.now();
   $("clock").textContent = clockText(now);
@@ -1189,7 +1209,7 @@ function render() {
   $("dayTabs").classList.toggle("hidden", !open);
   for (const b of document.querySelectorAll("[data-day]")) b.setAttribute("aria-selected", String(b.dataset.day === state.day));
   $("title").textContent = state.day === "manana" ? "Escalas de mañana" : "Escalas de hoy";
-  const H = hubShift(); hubHead(H);
+  const H = hubShift(); hubHead(H); hubTell();
   const bar = $("gridBar");
   if (!bar.querySelector("#gridFile") || bar.dataset.v !== gridBarKey()) { bar.innerHTML = gridBarHtml(); bar.dataset.v = gridBarKey(); }
   bar.classList.toggle("hidden", !state.gridOpen);

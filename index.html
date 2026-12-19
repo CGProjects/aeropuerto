@@ -63,6 +63,18 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 .opt{display:flex;align-items:center;gap:15px;padding:17px}.opt svg{flex:none;width:32px;height:32px;fill:none;stroke:var(--amber);stroke-width:2}.opt .full{fill:var(--amber);stroke:none}
 .opt b{display:block;font:700 27px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}.opt small{display:block;font-size:16px;color:var(--muted)}.blue small{color:#c9dcfa}.big b{font-size:36px}
 .pdf{display:flex;flex-direction:column;gap:11px}.pdf small{display:block;font-size:15px;color:var(--muted)}.two{display:flex;gap:9px}.two .btn{font-size:16px;padding:11px 6px}
+.top{display:flex;justify-content:space-between;align-items:flex-end}.clock{font:600 38px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.app{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:138px;text-align:center}.app svg{width:42px;height:42px;margin-bottom:8px;fill:none;stroke:var(--amber);stroke-width:2}.app .full{fill:var(--amber);stroke:none}
+.app b{font:700 27px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.app small,.dia small{color:var(--muted);font-size:15px}
+.dia{display:flex;flex-direction:column;gap:12px}.dia small,.dia .k{display:block}.dia h2{margin:8px 0 -2px;font-size:20px;color:var(--text)}
+.now{display:block;font:700 27px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.nums .card{text-align:center;padding:10px 4px}.nums b{font:700 30px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.am{color:var(--amber)}
+.esc{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.k+.esc{margin-top:7px}.esc:last-child{padding-bottom:0}.esc>span:last-child{text-align:right}.esc b{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart{display:flex;gap:3px;height:104px;margin:8px 0 6px}.chart i{position:relative;flex:1;min-width:0;padding-bottom:20px;display:flex;flex-direction:column;justify-content:flex-end;font-style:normal}.chart u{display:block;min-height:2px;border-radius:3px 3px 0 0;background:#4b83e0}.chart .past u{background:#3a4866}.chart .busy u{background:var(--amber)}
+.chart em{position:absolute;inset:auto 0 0;height:20px;font:400 12px/20px Barlow,sans-serif;color:var(--muted);white-space:nowrap;display:flex;justify-content:center}
+.wx{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:4px 0}.wx b{font:700 44px/1 "Barlow Condensed","Arial Narrow",sans-serif}.wx>small{text-align:right}
+.dia a{color:var(--muted);font-size:13px}.nota{font-size:14px;color:var(--muted)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -82,7 +94,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.5.0</span></footer>
+  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.6.0</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -95,6 +107,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   const pad = n => String(n).padStart(2, "0");
   const clock = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
 
+  const dur = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
 
   /* Día y hora de Madrid. */
   function madrid(ms) {
@@ -116,7 +129,92 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     return out;
   }
 
-  window.hubHoras = { esc, clock, madrid, addDay, shiftSlots };
+  window.hubHoras = { esc, clock, madrid, addDay, shiftSlots, dur };
+})();
+
+</script>
+<script>
+/* Información del día para «Inicio». No necesita el PDF ni sabe nada de él.
+   Vuelos: los da, ya emparejados, la copia de Escalas (hubResumen). Tiempo: Open-Meteo, solo con las coordenadas
+   del aeropuerto. No consulta Flightradar24 (no gasta créditos) y no guarda nada. */
+(function () {
+  "use strict";
+  const { esc, dur } = window.hubHoras;
+  const TIEMPO = "https://api.open-meteo.com/v1/forecast?latitude=37.418&longitude=-5.893&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code" +
+    "&hourly=precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FMadrid&forecast_days=2";
+  const CIELO = { 0: "despejado", 1: "casi despejado", 2: "nubes y claros", 3: "nublado", 45: "niebla", 48: "niebla", 95: "tormenta", 96: "tormenta", 99: "tormenta" };
+  const cielo = c => CIELO[c] || (c >= 51 && c <= 57 ? "llovizna" : (c >= 61 && c <= 67) || (c >= 80 && c <= 82) ? "lluvia" : c >= 71 && c <= 86 ? "nieve" : "");
+  const RUMBO = ["norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste"];
+  const W = { data: null, at: 0, tried: 0, err: false };
+
+  /* Pide el tiempo como mucho cada 20 min (cada minuto si ha fallado) y avisa cuando llega. */
+  async function tiempo(done) {
+    const now = Date.now();
+    if (now - W.tried < (W.err ? 60e3 : 20 * 60e3)) return;
+    W.tried = now;
+    try {
+      const r = await fetch(TIEMPO, { signal: AbortSignal.timeout(10e3), referrerPolicy: "no-referrer" });
+      if (!r.ok) throw new Error(r.status);
+      W.data = await r.json(); W.at = now; W.err = false;
+    } catch (e) { W.err = true; if (now - W.at > 2 * 3600e3) W.data = null; }
+    done();
+  }
+
+  const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+  const row = t => {
+    const stop = x => esc(x ? x.other : "···"), nos = [t.a, t.d].filter(Boolean).map(x => x.no).join(" / ");
+    return `<span class="esc"><span><b>${stop(t.a)} – ${stop(t.d)}</b><small>${esc(nos)}${t.stand ? ` · Stand ${esc(t.stand)}` : ""}</small></span><span><b>${[t.a, t.d].filter(Boolean).map(x => x.hm).join(" – ")}</b><small>${esc(t.label)}</small></span></span>`;
+  };
+
+  function ahora(r) {
+    const next = r.moves.filter(m => m.t > r.now).sort((a, b) => a.t - b.t)[0];
+    const ground = r.turns.filter(t => t.kind === "ground").length;
+    const what = next && `${next.arr ? "llega de" : "sale a"} ${next.other}`;
+    if (!next) return ground ? [n(ground, "avión en tierra", "aviones en tierra"), "No quedan más vuelos programados hoy"] : ["No quedan vuelos hoy", ""];
+    const wait = Math.round((next.t - r.now) / 60e3);
+    if (ground) return [n(ground, "avión en tierra", "aviones en tierra"), `Siguiente: ${next.hm}, ${what}`];
+    if (wait >= 20) return [`Sin vuelos hasta las ${next.hm}`, `Faltan ${dur(wait)} · ${what}`];
+    return [`Próximo vuelo a las ${next.hm}`, `En ${dur(wait)} · ${what}`];
+  }
+
+  /* Vuelos por hora programada: gris lo pasado; ámbar, 5 o más. El día va de 05:00 a 03:00. */
+  function grafica(r) {
+    const hours = {}, h = hm => { const x = +hm.slice(0, 2); return x < 5 ? x + 24 : x; };
+    for (const m of r.moves) hours[h(m.hm)] = (hours[h(m.hm)] || 0) + 1;
+    const keys = Object.keys(hours).map(Number), from = Math.min(6, ...keys), to = Math.max(24, ...keys), max = Math.max(5, ...Object.values(hours)), cur = h(r.hm);
+    const all = Array.from({ length: to - from + 1 }, (_, i) => from + i), name = x => String(x % 24).padStart(2, "0");
+    const top = keys.reduce((a, b) => (hours[b] > hours[a] ? b : a));
+    return `<button type="button" class="card" data-go="escalas"><span class="k">Vuelos por hora</span><span class="chart" aria-hidden="true">` +
+      all.map(x => `<i class="${x < cur ? "past" : (hours[x] || 0) >= 5 ? "busy" : ""}"><u style="height:${((hours[x] || 0) / max * 100).toFixed(0)}%"></u><em>${x % 6 === 0 ? name(x) : ""}</em></i>`).join("") +
+      `</span><small>Hora con más vuelos: las ${name(top)}:00, con ${hours[top]}. En ámbar, 5 o más.</small></button>`;
+  }
+
+  function tiempoHtml() {
+    const d = W.data;
+    if (!d) return `<div class="card"><span class="k">El tiempo en la rampa</span><small>${W.err ? "No se ha podido cargar el tiempo." : "Cargando…"}</small></div>`;
+    const c = d.current, i = Math.max(0, d.hourly.time.findIndex(t => t.slice(0, 13) === c.time.slice(0, 13)));
+    const rain = d.hourly.precipitation_probability.slice(i + 1, i + 13).map((p, k) => ({ p: p || 0, at: d.hourly.time[i + 1 + k].slice(11) })), top = rain.reduce((a, b) => (b.p > a.p ? b : a));
+    const sun = [...d.daily.sunrise.map(t => ["Amanece", t]), ...d.daily.sunset.map(t => ["Anochece", t])].filter(x => x[1] > c.time).sort((a, b) => (a[1] < b[1] ? -1 : 1))[0];
+    return `<div class="card"><span class="k">El tiempo en la rampa</span><div class="wx"><span><b>${Math.round(c.temperature_2m)}°</b><small>${cielo(c.weather_code)}</small></span>` +
+      `<small>Viento del ${RUMBO[Math.round(c.wind_direction_10m / 45) % 8]}, ${Math.round(c.wind_speed_10m)} km/h<br>Rachas de ${Math.round(c.wind_gusts_10m)} km/h<br>` +
+      `${top.p >= 20 ? `Lluvia: ${top.p} % a las ${top.at}` : "Sin lluvia a la vista en 12 h"}${sun ? `<br>${sun[0]} a las ${sun[1].slice(11)}` : ""}</small></div><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Datos de Open-Meteo.com</a></div>`;
+  }
+
+  /* r: lo que da hubResumen (o null si Escalas aún se está abriendo). */
+  function html(r) {
+    let out = "<h2>El aeropuerto hoy</h2>";
+    if (!r || !r.turns) out += `<div class="card${r && r.err ? "" : " wait"}">${r && r.err ? `<b>No se han podido cargar los vuelos</b><small>${esc(r.err)} Se vuelve a intentar solo.</small>` : "<small>Cargando los vuelos de hoy…</small>"}</div>`;
+    else if (!r.moves.length) out += `<div class="card"><small>No hay vuelos de Ryanair en la lista de hoy.</small></div>`;
+    else {
+      const [big, sub] = ahora(r), last = r.moves.reduce((a, b) => (b.t > a.t ? b : a)), left = r.moves.filter(m => !m.done).length;
+      const next = r.turns.filter(t => t.kind !== "done" && !t.off).sort((a, b) => a.at - b.at).slice(0, 3);
+      out += `<div class="card"><span class="k">Ahora</span><b class="now">${esc(big)}</b><small>${esc(sub)}</small></div>` +
+        `<div class="nums"><div class="card"><b>${r.moves.length}</b><small>${r.moves.length === 1 ? "vuelo" : "vuelos"} hoy</small></div><div class="card"><b class="am">${left}</b><small>${left === 1 ? "queda" : "quedan"}</small></div><div class="card"><b>${last.hm}</b><small>el último</small></div></div>` +
+        (next.length ? `<button type="button" class="card" data-go="escalas"><span class="k">Próximas escalas</span>${next.map(row).join("")}</button>` : "") + grafica(r);
+    }
+    return `<section class="dia">${out}${tiempoHtml()}${r && r.turns ? `<p class="nota">Vuelos de Ryanair, a su hora programada${r.cancel ? ` · ${n(r.cancel, "cancelado", "cancelados")}` : ""}. Los retrasos se ven en Escalas.</p>` : ""}</section>`;
+  }
+  window.hubDia = { html, tiempo };
 })();
 
 </script>
@@ -129,9 +227,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const { esc, clock, madrid, addDay, shiftSlots } = window.hubHoras;
+  const { esc, clock, madrid, addDay, shiftSlots, dur } = window.hubHoras;
   const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : "");
-  const dur = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
   const LONG = { weekday: "long", day: "numeric", month: "long" };
   const date = key => cap(new Date(key + "T12:00:00Z").toLocaleDateString("es-ES", { timeZone: "UTC", ...LONG }));
   const daysTo = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -224,10 +321,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     else {
       const t = shiftOf("hoy"), nx = t.next;
       const sub = t.pick ? `El PDF es de ${title().toLowerCase()}` : t.slots.length && t.when !== "Turno terminado" ? t.when : (t.slots.length ? "Turno terminado" : "") + (nx ? `${t.slots.length ? " · " : ""}Próximo: ${nx.label}, ${nx.when.toLowerCase()}` : "");
-      first = opt(`data-go="hoy"`, "hoy", "Mi turno de hoy", esc(t.label), esc(sub), "blue big");
+      first = opt(`data-go="hoy"`, "hoy", "Mi turno de hoy", esc(t.label).replace(/ – /g, "&nbsp;–&nbsp;"), esc(sub), "blue big");
     }
-    return `<div class="menu"><div><h1>Aeropuerto</h1><div class="k">${date(madrid(Date.now()).key)}</div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` + first +
-      opt(`data-go="escalas"`, "escalas", "", "Escalas", "Todos los vuelos del día") + opt(`data-go="turnos"`, "turnos", "", "Turnos", "Calendario y compañeros") +
+    const p = madrid(Date.now()), w = frames.escalas && frames.escalas.contentWindow;
+    const app = (name, sub) => `<button type="button" class="card app" data-go="${name}">${ico(name)}<b>${cap(name)}</b><small>${sub}</small></button>`;
+    return `<div class="menu"><div class="top"><div><h1>Aeropuerto</h1><div class="k">${date(p.key)}</div></div><div class="clock">${clock(p.min)}</div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` + first +
+      `<div class="apps">${app("escalas", "Todos los vuelos")}${app("turnos", "Calendario y equipo")}</div>` + window.hubDia.html(w && w.hubResumen ? w.hubResumen() : null) +
       (S.data ? `<div class="card pdf"><div><b>${esc(title())}</b>${S.me ? `<small>${esc(S.me)}</small>` : ""}</div><div class="two"><button type="button" class="btn" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo…" : "Cambiar PDF"}</button><button type="button" class="btn" data-do="who">${S.me ? "Cambiar persona" : "Elegir persona"}</button></div></div>` : "") + `</div>`;
   }
 
@@ -244,14 +343,25 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     `<input type="search" id="who" placeholder="Escribe tu nombre o apellido" aria-label="Tu nombre" autocomplete="off" value="${esc(S.q)}"><div class="names" id="names">${namesHtml()}</div><p>Tu nombre no se guarda: se olvida al cerrar la app.</p></div>`;
 
   /* ---------- Pintar y pulsar ---------- */
+  let painted = "", queued = 0;
   function render(again) {
     place(again);
     if (shows()) return;
     const v = $("view");
+    const home = S.tab === "inicio" && !S.who;
+    if (home) window.hubDia.tiempo(refresh);
+    const html = home ? inicioHtml() : S.data ? whoHtml() : startHtml();
+    if (html === painted) return;
     const y = $("own").scrollTop;
-    v.innerHTML = S.tab === "inicio" && !S.who ? inicioHtml() : S.data ? whoHtml() : startHtml();
+    v.innerHTML = painted = html;
     $("own").scrollTop = y;
   }
+  /* Pone al día «Inicio» si es lo que se está viendo (también lo llama Escalas cuando cambia su lista). */
+  function refresh() {
+    if (queued || document.hidden || S.tab !== "inicio" || S.who) return;
+    queued = setTimeout(() => { queued = 0; if (S.tab === "inicio" && !S.who) render(); }, 50);
+  }
+  window.hubCambio = refresh;
   $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { S.who = false; go(b.dataset.tab); } });
   $("pdf").addEventListener("change", e => { const f = e.target.files[0]; if (f) readPdf(f).finally(() => { e.target.value = ""; }); });
   $("view").addEventListener("input", e => { if (e.target.id === "who") { S.q = e.target.value; $("names").innerHTML = namesHtml(); } });
@@ -264,8 +374,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     else if (d.do === "escalas") go("escalas");
     else if (d.do === "who") { S.who = true; render(); $("own").scrollTop = 0; }
   });
-  setInterval(() => { if (S.tab === "inicio" && !S.who) render(); }, 30e3);   // «Te quedan…»
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.tab === "inicio" && !S.who) render(); });
+  setInterval(refresh, 15e3);   // el reloj y «Te quedan…»
+  document.addEventListener("visibilitychange", refresh);
   frame("turnos").ready.then(() => frame("escalas"));   // se preparan: Turnos para leer el PDF y Escalas para abrirse al momento
   go("inicio");
 })();
