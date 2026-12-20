@@ -356,7 +356,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.0 &middot; Mi turno v1.8.0</span>
+    <span id="appVersion">v1.73.0 &middot; Mi turno v1.9.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1160,7 +1160,7 @@ function turnText({ a, d, grid }) {
 
 // ---------- «Hoy» de Mi turno ----------
 // La pestaña «Hoy» es esta misma pantalla de Escalas, con solo las escalas que caen en el turno.
-// El turno lo da la página de fuera (parent.hubTurno), en memoria: ni se guarda ni va en ninguna petición
+// El turno lo da la página de fuera (parent.hubTurno): aquí no se guarda ni va en ninguna petición
 // (al servidor se le pide siempre lo mismo que en Escalas, la lista entera). En la pestaña Escalas da null.
 const HALF = 25 * 60e3; // lo que ocupa una llegada o una salida suelta
 const hubShift = (day = state.day) => (parent !== window && parent.hubTurno ? parent.hubTurno(day) : null);
@@ -1211,7 +1211,7 @@ function hubHead(h) {
 // La lista del turno: las mismas tarjetas y la misma línea «Ahora», con los ratos libres entre medias.
 function hubList(h, all, cut, now, filtered) {
   const list = $("list");
-  if (!h.slots.length) { $("summary").textContent = h.date; list.innerHTML = `<div class="empty"><h3 class="route hub-off">${esc(h.label)}</h3>${h.pick ? `El PDF cargado es de ${esc(h.when.toLowerCase())}.` : ""}</div>`; return; }
+  if (!h.slots.length) { $("summary").textContent = h.date; list.innerHTML = `<div class="empty"><h3 class="route hub-off">${esc(h.label)}</h3>${h.note ? esc(h.note) : h.pick ? `El PDF cargado es de ${esc(h.when.toLowerCase())}.` : ""}</div>`; return; }
   let end = h.slots[0].s, out = "";
   const last = h.slots[h.slots.length - 1].e;
   all.forEach((x, i) => {

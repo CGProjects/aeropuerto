@@ -100,7 +100,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se guarda ni se envía nada del PDF. Se olvida al cerrar.</span><span id="appVersion">v1.8.0</span></footer>
+  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.9.0</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -226,7 +226,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </script>
 <script>
 /* Mi turno: cruza el horario del PDF con los vuelos del día.
-   REGLA: nada del PDF se guarda ni se envía. Todo está en variables: al cerrar la página, desaparece.
+   REGLA: nada del PDF se envía. En el dispositivo se guarda SOLO el turno de hoy de la persona elegida, hasta las
+   03:00 (ver «El turno de hoy, guardado»). Lo demás está en variables: al cerrar la página, desaparece.
    Escalas y Turnos son copias que van dentro (iframes). La de Turnos lee el PDF y avisa con hubPdf.
    «Hoy» y «Escalas» son la MISMA copia de Escalas: en «Hoy» pregunta aquí por el turno (hubTurno) y solo
    enseña sus escalas (ver escalas-mi-turno.js). */
@@ -273,13 +274,49 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     render(); $("own").scrollTop = 0;
   }
 
+  /* ---------- El turno de hoy, guardado ----------
+     Solo el día de hoy de la persona elegida, en este dispositivo: ni el PDF, ni compañeros, ni otros días, ni el
+     color de una ausencia. Se borra al cambiar el día (03:00). Al recuperarlo se monta un horario de una persona y
+     un día (S.data.saved), que es lo que usan Inicio y Hoy. */
+  const KEY = "aeropuerto.turno";
+  function forget() { try { localStorage.removeItem(KEY); } catch { /* almacenamiento bloqueado */ } }
+  function save() {
+    if (S.data && S.data.saved) return;
+    const day = todayKey();
+    if (!S.data || !S.me || !has(day)) return forget();
+    const away = isAway(day);
+    try { localStorage.setItem(KEY, JSON.stringify({ day, name: S.me, title: S.data.title || "", times: worked(day) || [], away: away ? (away === "amarillo" ? "amarillo" : "otro") : "" })); }
+    catch { forget(); }
+  }
+  function readSaved() {
+    try {
+      const t = JSON.parse(localStorage.getItem(KEY));
+      if (t && t.day === todayKey() && t.name && Array.isArray(t.times) && t.times.every(x => /^\d{1,2}:\d{2}$/.test(x))) return t;
+    } catch { /* ilegible o bloqueado */ }
+    forget();
+    return null;
+  }
+  function restore() {
+    const t = readSaved(); if (!t) return;
+    S.me = t.name;
+    S.data = { saved: t.day, title: t.title, days: [{ key: t.day }], people: { [t.name]: { [t.day]: t.times } }, absent: { [t.name]: t.away ? { [t.day]: t.away } : {} } };
+  }
+  /* A las 03:00 se borra, también si la app sigue abierta. */
+  function expire() {
+    readSaved();
+    if (S.data && S.data.saved && S.data.saved !== todayKey()) { S.data = S.me = null; S.who = false; render(true); }
+  }
+
   /* La copia de Turnos avisa cuando ha leído un PDF (elegido aquí o en su pestaña). */
   window.hubPdf = data => {
     S.data = data; S.err = ""; S.q = "";
     if (!data.people[S.me]) { S.me = null; S.who = S.tab === "inicio"; }
+    else if (S.ask) S.who = true;
+    S.ask = false; save();
     render(true);
   };
-  window.hubPick = () => $("pdf").click();
+  const pick = ask => { S.ask = !!ask; $("pdf").click(); };   // ask: después de leerlo, preguntar quién eres
+  window.hubPick = () => pick();
 
   async function readPdf(file) {
     S.reading = true; S.err = ""; render();
@@ -288,7 +325,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
       await f.ready;
       await f.contentWindow.hubOpen(file);
       if (S.data === before) throw new Error(f.contentDocument.getElementById("error").textContent || "No se ha podido leer el PDF.");
-    } catch (e) { S.err = e.message; }
+    } catch (e) { S.err = e.message; S.ask = false; }
     S.reading = false; render(true);
   }
 
@@ -306,6 +343,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   window.hubTurno = day => (S.esc === "hoy" && S.data && S.me ? shiftOf(day) : null);
   function shiftOf(day) {
     const today = day !== "manana", key = today ? todayKey() : addDay(todayKey(), 1), t = worked(key), out = { slots: [], date: date(key), when: "", err: S.err };
+    if (!has(key) && S.data.saved) return { ...out, label: "Carga el PDF para ver este día", note: "Solo se conserva tu turno de hoy.", pick: true };
     if (!has(key)) return { ...out, label: "Este día no está en el PDF", when: title(), pick: true };
     const d = S.data.days.find(x => x.key > key && worked(x.key));
     if (d) { const n = daysTo(madrid(Date.now()).key, d.key); out.next = { label: label(worked(d.key)), date: date(d.key), when: n < 1 ? "Hoy" : n === 1 ? "Mañana" : `En ${n} días` }; }
@@ -313,7 +351,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const sl = shiftSlots(t), p = madrid(Date.now()), n = daysTo(key, p.key) * 1440 + p.min;
     const cur = sl.find(s => n >= s.s && n < s.e), coming = sl.find(s => n < s.s);
     const zero = Date.parse(key + "T12:00:00Z") - madrid(Date.parse(key + "T12:00:00Z")).min * 60e3;   // las 00:00 de Madrid de ese día
-    return { ...out, label: label(t), slots: sl.map(s => ({ s: zero + s.s * 60e3, e: zero + s.e * 60e3 })), mates: mates(key),
+    return { ...out, label: label(t), slots: sl.map(s => ({ s: zero + s.s * 60e3, e: zero + s.e * 60e3 })), mates: S.data.saved ? null : mates(key),
       when: n < sl[0].s ? `Entras en ${dur(sl[0].s - n)}` : cur ? `Te quedan ${dur(cur.e - n)}` : coming ? `Vuelves en ${dur(coming.s - n)}` : "Turno terminado" };
   }
 
@@ -332,13 +370,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const p = madrid(Date.now()), w = frames.escalas && frames.escalas.contentWindow;
     const app = (name, sub) => `<button type="button" class="card app" data-go="${name}">${ico(name)}<b>${cap(name)}</b><small>${sub}</small></button>`;
     return `<div class="menu"><div class="top"><div><h1>Aeropuerto</h1><div class="k">${date(p.key)}</div></div><div class="clock">${clock(p.min)}</div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` + first +
-      `<div class="apps">${app("escalas", "Todos los vuelos")}${app("turnos", S.data ? "Calendario y equipo" : "Incluye tu PDF")}</div>` + window.hubDia.html(w && w.hubResumen ? w.hubResumen() : null) +
+      `<div class="apps">${app("escalas", "Todos los vuelos")}${app("turnos", S.data && !S.data.saved ? "Calendario y equipo" : "Incluye tu PDF")}</div>` + window.hubDia.html(w && w.hubResumen ? w.hubResumen() : null) +
       (S.data ? `<div class="card pdf"><div><b>${esc(title())}</b>${S.me ? `<small>${esc(S.me)}</small>` : ""}</div><div class="two"><button type="button" class="btn" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo…" : "Cambiar PDF"}</button><button type="button" class="btn" data-do="who">${S.me ? "Cambiar persona" : "Elegir persona"}</button></div></div>` : "") + `</div>`;
   }
 
   /* ---------- Empezar ---------- */
   const startHtml = () => `<div class="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3.500 2"/></svg><h1 class="x">Tu turno y tus vuelos, juntos</h1>` +
-    `<p>Elige el PDF mensual de horarios. Se lee en tu dispositivo, no se envía a ningún sitio y se olvida al cerrar la app.</p>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` +
+    `<p>Elige el PDF mensual de horarios. Se lee en tu dispositivo, no se envía a ningún sitio y solo se conserva tu turno de hoy, en este dispositivo.</p>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` +
     `<button type="button" class="btn go" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo el PDF…" : "Elegir PDF"}</button><button type="button" class="btn" data-do="escalas">Ver solo las escalas</button></div>`;
   const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function namesHtml() {
@@ -346,7 +384,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     return l.length ? l.map(n => `<button type="button" data-me="${esc(n)}">${esc(n)}</button>`).join("") : `<p class="card">Nadie coincide con «${esc(S.q)}».</p>`;
   }
   const whoHtml = () => `<div class="start" style="justify-content:flex-start"><div class="k">${esc(title())}</div><h1 class="x">¿Quién eres?</h1>` +
-    `<input type="search" id="who" placeholder="Escribe tu nombre o apellido" aria-label="Tu nombre" autocomplete="off" value="${esc(S.q)}"><div class="names" id="names">${namesHtml()}</div><p>Tu nombre no se guarda: se olvida al cerrar la app.</p></div>`;
+    `<input type="search" id="who" placeholder="Escribe tu nombre o apellido" aria-label="Tu nombre" autocomplete="off" value="${esc(S.q)}"><div class="names" id="names">${namesHtml()}</div><p>Tu nombre y tu turno de hoy se guardan solo en este dispositivo y se borran al acabar el día.</p></div>`;
 
   /* ---------- Pintar y pulsar ---------- */
   let painted = "", queued = 0;
@@ -374,14 +412,17 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   $("view").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
-    if (d.me !== undefined) { S.me = d.me; S.q = ""; S.who = false; b.blur(); frames.turnos.contentWindow.hubPerson(S.me); go(S.tab); }
+    if (d.me !== undefined) { S.me = d.me; save(); S.q = ""; S.who = false; b.blur(); frames.turnos.contentWindow.hubPerson(S.me); go(S.tab); }
     else if (d.go) go(d.go);
-    else if (d.do === "pdf") $("pdf").click();
+    else if (d.do === "pdf") pick();
     else if (d.do === "escalas") go("escalas");
+    else if (d.do === "who" && S.data.saved) pick(true);   // solo se conserva a una persona: para cambiar hace falta el PDF
     else if (d.do === "who") { S.who = true; render(); $("own").scrollTop = 0; }
   });
-  setInterval(refresh, 15e3);   // el reloj y «Te quedan…»
-  document.addEventListener("visibilitychange", refresh);
+  $("pdf").addEventListener("cancel", () => { S.ask = false; });
+  setInterval(() => { expire(); refresh(); }, 15e3);   // el reloj y «Te quedan…»
+  document.addEventListener("visibilitychange", () => { expire(); refresh(); });
+  restore();
   frame("turnos").ready.then(() => frame("escalas"));   // se preparan: Turnos para leer el PDF y Escalas para abrirse al momento
   go("inicio");
 })();
