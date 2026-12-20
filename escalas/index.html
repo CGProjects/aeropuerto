@@ -275,6 +275,7 @@
   .stick button, .stick .groups, .stick .gridbar { pointer-events: auto; }
   .bar1 .pill, .bar1 .tabs button { height: 44px !important; border-radius: 22px; }
   .bar1 .pill { padding: 0 16px; }
+  .bar1 .pill:not(.on), .bar1 .tabs button:not([aria-selected="true"]) { border: 1.5px solid var(--done); }
   .bar1:has(.tabs:not(.hidden)) .pill { padding: 0 11px; }
   .stick > .wrap { position: relative; }
   .stick .groups, .stick .gridbar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
@@ -368,7 +369,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.4</span>
+    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.5</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
