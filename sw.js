@@ -1,4 +1,4 @@
-const CACHE = "aeropuerto-20261220-184915";
+const CACHE = "aeropuerto-20261220-204709";
 const PAGES = ["./", "escalas/", "turnos/"];
 const FILES = [...PAGES, "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "no-cache" })))).then(() => self.skipWaiting())); });

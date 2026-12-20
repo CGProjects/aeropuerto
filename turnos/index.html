@@ -356,6 +356,19 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
 @media(max-width:600px){.modes:not(.sub) button{padding:8px 4px;font-size:16px;white-space:nowrap}
   /* «Varios meses»: tres botones iguales y «PDFs» debajo, a todo el ancho */
   .modes.sub{display:grid;grid-template-columns:repeat(3,1fr)}.modes.sub button{padding:8px 2px}#pdfsBtn{grid-column:1/-1}}
+
+/* «Varios meses» y sus opciones, en un solo bloque gris. El azul queda para la opción elegida. */
+.menubox{--g:light-dark(#e2e5ea,#34373d);--e:light-dark(#9aa3b0,#6b7078);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 16px}
+.menubox .modes{background:none;border:0;border-radius:0;margin:0;padding:0}
+body:not(.is-multi.loaded) #subModes{display:none}
+.is-multi #modes button.on{background:var(--g);color:var(--ink)}
+.is-multi.loaded #modes button.on{border-radius:9px 9px 0 0}
+.menubox #subModes{background:var(--g);border-radius:9px 0 9px 9px;padding:6px;gap:4px}
+.menubox #subModes button{border:0;border-radius:8px;color:var(--ink)}
+.menubox #subModes button.on{background:var(--board);color:var(--board-ink)}
+.menubox #subModes button:not(.on) .miss{color:light-dark(#a33a00,#ff9a5c)}
+#multiBar{margin:0}#monthList{margin:0 0 16px}
+@media(max-width:600px){.menubox #subModes #pdfsBtn{border-top:1px solid var(--e);border-radius:0 0 8px 8px}}
 </style>
 <meta name="robots" content="noindex, nofollow"><script>if (top === self) location.replace("../");</script></head>
 <body>
@@ -375,11 +388,17 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
     <span><strong>Nueva app: Aeropuerto</strong><small>Lo incluye todo: turnos y escalas en el mismo sitio.</small></span>
     <b>Abrir</b>
   </a>
-  <nav class="modes" id="modes">
+  <div class="menubox"><nav class="modes" id="modes">
     <button type="button" data-mode="crew" class="on">Calendario</button>
     <button type="button" data-mode="rank">Personas</button>
     <button type="button" data-mode="multi">Varios meses</button>
   </nav>
+  <nav class="modes sub" id="subModes">
+      <button type="button" data-sub="crew" class="on">Calendario</button>
+      <button type="button" data-sub="rank">Personas</button>
+      <button type="button" data-sub="vac">Vacaciones</button>
+      <button type="button" id="pdfsBtn" aria-expanded="false" aria-controls="monthList">PDFs</button>
+    </nav></div>
   <div class="drop" id="drop">
     <div>
       <h2>Suelta aquí el PDF de horarios</h2>
@@ -399,12 +418,7 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
   <div class="problems" id="problems" hidden></div>
 
   <div id="multiBar" hidden>
-    <nav class="modes sub" id="subModes">
-      <button type="button" data-sub="crew" class="on">Calendario</button>
-      <button type="button" data-sub="rank">Personas</button>
-      <button type="button" data-sub="vac">Vacaciones</button>
-      <button type="button" id="pdfsBtn" aria-expanded="false" aria-controls="monthList">PDFs</button>
-    </nav>
+    
     <div class="pdfs" id="monthList" hidden></div>
   </div>
 
@@ -453,7 +467,7 @@ section h2,#dayTitle{font-weight:700;font-size:24px}
     </section>
   </div>
 </main>
-<footer><span class="nodata">Esta app solo guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v2.14.2 &middot; Hub Rampa v1.10.9</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
+<footer><span class="nodata">Esta app solo guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v2.14.2 &middot; Hub Rampa v1.10.10</span> · <button type="button" id="legalBtn" aria-haspopup="dialog">Privacidad y aviso</button></footer>
 <dialog id="legal" aria-labelledby="legalTitle">
   <div class="lhead"><h2 id="legalTitle">Privacidad y aviso</h2><form method="dialog"><button class="btn ghost">Cerrar</button></form></div>
   <p class="key"><strong>Esta app solo guarda tu turno de hoy, en este dispositivo.</strong> El PDF se lee en tu dispositivo, no se envía a ningún sitio y la app no lo guarda.</p>
