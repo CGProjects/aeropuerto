@@ -356,7 +356,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.0 &middot; Mi turno v1.9.1</span>
+    <span id="appVersion">v1.73.1 &middot; Hub Rampa v1.9.3</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1248,7 +1248,7 @@ function hubJoin(code, flights) {
         for (const no of part) fc[no] = j[no] || null;
       }
     } catch (e) { /* sin previsión: las escalas salen sueltas */ }
-    if (loose.length && code === state.airport && flights === state.flights) { state.data = buildTurns(flights); render(); }
+    if (loose.length && code === state.airport && flights === state.flights) { state.data = buildTurns(flights); renderInPlace(); }
   })();
 }
 // Los vuelos de hoy, resumidos, para la portada de la app. Si la lista tiene más de 10 min, se pide otra vez
@@ -1330,7 +1330,7 @@ function render() {
     : `<div class="empty">${filtered ? "Ninguna escala coincide con la búsqueda o el grupo." : "No hay vuelos en estas horas."}</div>`;
   if (H) hubList(H, all, cut, now, !!filtered); if (!state.touched) state.scrollToNow = true;
   if (state.scrollToNow) {
-    state.scrollToNow = false;
+    state.scrollToNow = false; state.scrolled = true;
     const el = $("nowLine");
     if (el) el.scrollIntoView({ block: "start" });
   }
@@ -1338,6 +1338,30 @@ function render() {
   $("dash").innerHTML = H && !H.slots.length ? "" : dashHtml(shown, now).replace("Resumen del día", H ? "Resumen de tu turno" : "Resumen del día");
   document.documentElement.style.setProperty("--stick", $("stick").offsetHeight + "px");
 }
+
+// Repinta sin mover lo que se está mirando (v1.73.1): al actualizar o al llegar matrículas de FR24, las tarjetas de
+// encima pueden juntarse, separarse o cambiar de alto. Se busca una tarjeta que estaba en pantalla (la misma escala
+// o, si se ha unido con otra, la de la misma salida) y se deja a la misma altura.
+// Al actualizar, las escalas se separan y se vuelven a juntar por tandas: hasta que se toca la pantalla se sigue
+// usando lo que se veía al principio (spot), para que la posición no se vaya desviando en cada tanda.
+let spot = null;
+function renderInPlace() {
+  const cards = () => [...document.querySelectorAll("#list [data-key]")];
+  if (!spot || Math.abs(scrollY - spot.end) > 2) {
+    spot = { y: scrollY, seen: cards().map((el) => ({ key: el.dataset.key, box: el.getBoundingClientRect() }))
+      .filter((x) => x.box.bottom > 0 && x.box.top < innerHeight) };
+  }
+  const { y, seen } = spot;
+  state.scrolled = false;
+  render();
+  if (state.scrolled || !y || !seen.length) { spot = null; return; } // ha ido a «Ahora», o estaba arriba del todo
+  const after = cards(), dep = (key) => key.split("|")[1];
+  const find = (same) => { for (const s of seen) { const el = after.find((e) => same(e.dataset.key, s.key)); if (el) return [el, s]; } };
+  const hit = find((k, old) => k === old) || find((k, old) => dep(old) && dep(k) === dep(old));
+  if (hit) scrollBy(0, hit[0].getBoundingClientRect().top - hit[1].box.top); else scrollTo(0, y);
+  spot.end = scrollY;
+}
+for (const ev of ["pointerdown", "touchstart", "wheel", "keydown", "resize"]) addEventListener(ev, () => { spot = null; }, { passive: true, capture: true });
 
 // ---------- Resumen del día (v1.34, solo en pantalla ancha, a la derecha de las tarjetas) ----------
 // Cifras con su nombre escrito (sin gráfico: el color de cada estado solo acompaña a la palabra) y dos
@@ -1403,7 +1427,7 @@ function goToTurn(key) {
 
 async function load() {
   if (!/^[A-Z]{3}$/.test(state.airport)) { render(); return; }
-  state.loading = true; state.error = ""; render();
+  state.loading = true; state.error = ""; renderInPlace();
   const code = state.airport, day = state.day;
   const today = new Date().toDateString() + state.day; // hoy y mañana tienen los mismos nº de vuelo
   if (state.forecastDay !== today) { state.forecast = {}; state.forecastDay = today; } // la previsión es de cada día
@@ -1414,16 +1438,16 @@ async function load() {
     const flights = normalizeAll(raw);
     state.partial = raw.partial; // mañana antes de las 00:35: FlightAware aún no tiene todos los vuelos
     state.frNote = "";
+    if (!state.data) state.scrollToNow = true; // solo al abrir o cambiar de día: al actualizar, la lista no se mueve
     state.data = buildTurns(flights);
     state.flights = flights;
     state.loadedAt = Date.now();
-    state.scrollToNow = true;
     enrichFromFR24(code, flights); // por detrás: la lista ya se ve
   } catch (e) {
     if (code !== state.airport || day !== state.day) return;
     state.error = e instanceof TypeError ? "No se ha podido conectar con el servidor de vuelos. Comprueba la conexión." : e.message;
   } finally {
-    if (code === state.airport && day === state.day) { state.loading = false; render(); }
+    if (code === state.airport && day === state.day) { state.loading = false; renderInPlace(); }
   }
 }
 
@@ -1438,7 +1462,7 @@ async function enrichFromFR24(code, flights) {
       if (!current()) return;
       state.data = buildTurns(flights);
       state.frNote = done < total ? `Buscando matrículas… ${done}/${total}` : "";
-      render();
+      renderInPlace();
     });
     if (!current()) return;
     state.frNote = `Flightradar24: ${n} matrículas`;
@@ -1449,7 +1473,7 @@ async function enrichFromFR24(code, flights) {
     state.frNote = e instanceof TypeError ? "Flightradar24: sin conexión" : e.message;
   }
   state.data = buildTurns(flights);
-  render();
+  renderInPlace();
 }
 
 // ---------- Modo parrilla (v1.41) ----------
@@ -2140,7 +2164,7 @@ function init() {
     if (!el.matches || !el.matches("details.card")) return;
     if (el.open) state.open.add(el.dataset.key); else state.open.delete(el.dataset.key);
   }, true);
-  setInterval(render, 30000); // el reloj y los estados avanzan sin volver a pedir datos
+  setInterval(renderInPlace, 30000); // el reloj y los estados avanzan sin volver a pedir datos
   // Cada 4 min, con la app a la vista, se pregunta solo a Flightradar24 (no gasta AeroDataBox) por lo que
   // está pasando ahora: salidas que ya deberían estar saliendo, llegadas que aún no han despegado, etc.
   setInterval(() => {

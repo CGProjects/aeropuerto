@@ -1,6 +1,6 @@
 {
-  "name": "Mi turno",
-  "short_name": "Mi turno",
+  "name": "Hub Rampa",
+  "short_name": "Hub Rampa",
   "description": "Tu turno y los vuelos del día, con Escalas y Turnos dentro.",
   "lang": "es",
   "start_url": "./",
