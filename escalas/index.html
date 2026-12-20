@@ -254,7 +254,7 @@
 </style>
 <style>
   /* «Hoy» de Mi turno: solo lo que Escalas no tiene (línea del turno y ratos libres). */
-  #hubShift { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; font-weight: 600; font-size: 14px; color: var(--soft); }
+  #hubShift { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; font-weight: 600; font-size: 14px; color: var(--soft); }
   #hubShift b { font-family: "Barlow Condensed", "Barlow", sans-serif; font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--text); }
   .now-line.hub-gap { color: #86efac; }
   .now-line.hub-gap::before, .now-line.hub-gap::after { background: #86efac; opacity: .3; }
@@ -266,9 +266,15 @@
   #hubExtra .route { font-size: 24px; white-space: normal; }
   .hub-name { padding: 5px 0; font-size: 15px; }
   .hub-off { justify-content: center; color: var(--text); margin-bottom: 8px; white-space: normal; }
-  /* Los menús de arriba se van al bajar. */
-  html { --stick: 0px !important; }
-  .stick { position: static; }
+  /* Barra flotante (v1.10.0): Grupo, Hoy/Mañana y Parrilla siempre a la vista. Sus paneles se abren por encima
+     de la lista, sin empujarla. */
+  .stick { background: none; border: 0; padding: 8px 0; margin-bottom: 4px; pointer-events: none; }
+  .stick > .wrap { position: relative; }
+  .bar1, .stick .groups, .stick .gridbar { pointer-events: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
+  .bar1 { padding: 6px; }
+  .stick .groups, #gridBar { position: absolute; left: 16px; right: 16px; top: calc(100% + 6px); margin: 0; }
+  .stick .groups { padding: 10px; }
+  .stick .gridbar { margin: 0; }
   .hub-skel { display: flex; flex-direction: column; gap: 12px; animation: hubskel 1.2s ease-in-out infinite alternate; }
   .hub-skel i { height: 14px; border-radius: 7px; background: var(--line); }
   .hub-skel i:first-child { width: 45%; height: 26px; } .hub-skel i:nth-child(2) { width: 65%; }
@@ -317,9 +323,9 @@
 </header>
 <!-- v1.58: menús fijos arriba al bajar -->
 <!-- v1.60: grupo a la izquierda, Hoy/Mañana en medio, parrilla desplegable a la derecha -->
+<div class="wrap"><div id="hubShift" class="hidden"></div></div>
 <div id="stick" class="stick">
   <div class="wrap">
-    <div id="hubShift" class="hidden"></div>
     <div class="bar1">
       <button id="groupBtn" type="button" class="pill hidden" aria-expanded="false">Grupo</button>
       <div id="dayTabs" class="tabs hidden" role="tablist" aria-label="Día">
@@ -356,7 +362,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.2 &middot; Hub Rampa v1.9.6</span>
+    <span id="appVersion">v1.73.2 &middot; Hub Rampa v1.10.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1231,6 +1237,18 @@ function hubList(h, all, cut, now, filtered) {
   list.innerHTML = all.length ? `<div class="grid">${out}</div>`
     : `<div class="empty">${filtered ? "Ninguna escala de tu turno coincide con la búsqueda o el grupo." : "No hay escalas en tu turno."}</div>`;
 }
+// Barra flotante: al tocar fuera, o al elegir algo de la parrilla, se cierran sus paneles. Sin repintar la lista:
+// si no, el toque en una tarjeta se perdería.
+function hubShut() {
+  if (!state.gridOpen && !state.groupsOpen) return;
+  state.gridOpen = state.groupsOpen = false;
+  $("gridBar").classList.add("hidden"); $("groups").classList.add("hidden");
+  const b = $("gridBtn"); b.textContent = b.textContent.replace("▴", "▾"); b.classList.remove("on");
+  for (const id of ["gridBtn", "groupBtn"]) $(id).setAttribute("aria-expanded", "false");
+}
+addEventListener("pointerdown", (e) => { if (!e.target.closest(".bar1, #groups, #gridBar")) hubShut(); }, true);
+addEventListener("keydown", (e) => { if (e.key === "Escape") hubShut(); });
+$("gridBar").addEventListener("click", (e) => { if (e.target.closest("[data-grid]")) setTimeout(hubShut); });
 // ---------- Para «Inicio» ----------
 // Sin Flightradar24 en directo, une cada salida con su llegada con la previsión por días anteriores: es el paso 0 de
 // addRegsFromFR24. El servidor la guarda: cada vuelo se mira una vez al día, se pida desde Inicio o desde Escalas.
