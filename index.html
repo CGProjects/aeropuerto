@@ -87,7 +87,6 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 .chart em{position:absolute;inset:auto 0 0;height:20px;font:600 13px/20px "Barlow Condensed","Arial Narrow",sans-serif;color:var(--muted);white-space:nowrap;display:flex;justify-content:center}@media(max-width:350px){.chart em{font-size:10.5px}}
 .wx{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:4px 0}.wx b{font:700 44px/1 "Barlow Condensed","Arial Narrow",sans-serif}.wx>small{text-align:right}
 .dia a{color:var(--muted);font-size:13px}.nota{font-size:14px;color:var(--muted)}
-.now+.esc{margin-top:7px}.esc+small{margin-top:4px}.dia .esc:has(+small){padding-bottom:9px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -107,7 +106,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.10.7</span></footer>
+  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.10.8</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -179,10 +178,6 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     return `<span class="esc"><span><b>${stop(t.a)} – ${stop(t.d)}</b><small>${esc(nos)}${t.stand ? ` · Stand ${esc(t.stand)}` : ""}</small></span><span><b>${[t.a, t.d].filter(Boolean).map(x => x.hm).join(" – ")}</b><small>${esc(t.label)}</small></span></span>`;
   };
 
-  /* Aviones en tierra, por hora de salida: destino y hora. Sin salida hoy, de dónde ha venido. */
-  const tierra = r => r.turns.filter(t => t.kind === "ground").sort((a, b) => a.out - b.out || a.at - b.at)
-    .map(t => `<span class="esc"><b>${esc(t.d ? t.d.other : `De ${t.a.other}`)}</b><b>${t.d ? (t.d.off ? "Cancelado" : t.d.hm) : "Se queda"}</b></span>`).join("");
-
   function ahora(r) {
     const next = r.moves.filter(m => m.t > r.now).sort((a, b) => a.t - b.t)[0];
     const ground = r.turns.filter(t => t.kind === "ground").length;
@@ -225,7 +220,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     else {
       const [big, sub] = ahora(r), last = r.moves.reduce((a, b) => (b.t > a.t ? b : a)), left = r.moves.filter(m => !m.done).length;
       const next = r.turns.filter(t => t.kind !== "done" && !t.off).sort((a, b) => a.out - b.out || a.at - b.at).slice(0, 3);
-      out += `<div class="card"><span class="k">Ahora</span><b class="now">${esc(big)}</b>${tierra(r)}<small>${esc(sub)}</small></div>` +
+      out += `<div class="card"><span class="k">Ahora</span><b class="now">${esc(big)}</b><small>${esc(sub)}</small></div>` +
         `<div class="nums"><div class="card"><b>${r.moves.length}</b><small>${r.moves.length === 1 ? "vuelo" : "vuelos"} hoy</small></div><div class="card"><b class="am">${left}</b><small>${left === 1 ? "queda" : "quedan"}</small></div><div class="card"><b>${last.hm}</b><small>el último</small></div></div>` +
         (next.length ? `<button type="button" class="card" data-go="escalas"><span class="k">Próximas escalas</span>${next.map(row).join("")}</button>` : "") + grafica(r);
     }
