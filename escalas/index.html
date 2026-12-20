@@ -356,7 +356,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.1 &middot; Hub Rampa v1.9.4</span>
+    <span id="appVersion">v1.73.2 &middot; Hub Rampa v1.9.5</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1344,17 +1344,19 @@ function render() {
 // o, si se ha unido con otra, la de la misma salida) y se deja a la misma altura.
 // Al actualizar, las escalas se separan y se vuelven a juntar por tandas: hasta que se toca la pantalla se sigue
 // usando lo que se veía al principio (spot), para que la posición no se vaya desviando en cada tanda.
+// first: la escala que se acaba de pulsar; si está, es la que se queda quieta (v1.73.2).
 let spot = null;
-function renderInPlace() {
+function renderInPlace(first) {
   const cards = () => [...document.querySelectorAll("#list [data-key]")];
   if (!spot || Math.abs(scrollY - spot.end) > 2) {
     spot = { y: scrollY, seen: cards().map((el) => ({ key: el.dataset.key, box: el.getBoundingClientRect() }))
       .filter((x) => x.box.bottom > 0 && x.box.top < innerHeight) };
+    if (first) spot.seen.sort((p, q) => (q.key === first) - (p.key === first));
   }
   const { y, seen } = spot;
   state.scrolled = false;
   render();
-  if (state.scrolled || !y || !seen.length) { spot = null; return; } // ha ido a «Ahora», o estaba arriba del todo
+  if (state.scrolled || (!y && !first) || !seen.length) { spot = null; return; } // ha ido a «Ahora», o estaba arriba del todo
   const after = cards(), dep = (key) => key.split("|")[1];
   const find = (same) => { for (const s of seen) { const el = after.find((e) => same(e.dataset.key, s.key)); if (el) return [el, s]; } };
   const hit = find((k, old) => k === old) || find((k, old) => dep(old) && dep(k) === dep(old));
@@ -1438,7 +1440,8 @@ async function load() {
     const flights = normalizeAll(raw);
     state.partial = raw.partial; // mañana antes de las 00:35: FlightAware aún no tiene todos los vuelos
     state.frNote = "";
-    if (!state.data) state.scrollToNow = true; // solo al abrir o cambiar de día: al actualizar, la lista no se mueve
+    // Solo al abrir o cambiar de día, y si no se ha tocado nada mientras cargaba (p. ej. «Parrilla»).
+    if (!state.data && !state.touched) state.scrollToNow = true;
     state.data = buildTurns(flights);
     state.flights = flights;
     state.loadedAt = Date.now();
@@ -2047,7 +2050,7 @@ async function saveGrid(btn) {
     state.grid = await res.json();
     closeGridReview();
     if (state.flights) state.data = buildTurns(state.flights);
-    render();
+    renderInPlace();
   } catch (e) {
     msg.textContent = e instanceof TypeError ? "Sin conexión." : e.message;
     btn.disabled = false;
@@ -2097,7 +2100,7 @@ async function clearGrid() {
     try { localStorage.setItem(GRID_CODE_STORE, code); } catch (e) { /* sin almacenamiento */ }
     state.grid = await res.json();
     if (state.flights) state.data = buildTurns(state.flights);
-    render();
+    renderInPlace();
   } catch (e) { alert(`No se ha podido borrar: ${e.message}`); }
 }
 
@@ -2106,7 +2109,7 @@ function gridBarKey() { const g = state.grid; return state.day + (g ? `${(g.rows
 // Hoy / Mañana (v1.52). Al cambiar se vacía todo y se vuelve a cargar.
 function setDay(day) {
   if (day === state.day || (day === "manana" && !nextOpen())) return;
-  state.day = day; state.data = null; state.flights = null; state.grid = null; state.open = new Set();
+  state.day = day; state.data = null; state.flights = null; state.grid = null; state.open = new Set(); state.touched = false;
   load();
 }
 
@@ -2131,8 +2134,7 @@ function init() {
     e.preventDefault(); e.stopPropagation(); // que no abra o cierre la tarjeta
     state.group = state.group === b.dataset.fgroup ? "" : b.dataset.fgroup;
     try { localStorage.setItem(GROUP_STORE, state.group); } catch (err) { /* sin almacenamiento */ }
-    state.scrollToNow = true; // la lista cambia: se vuelve a «Ahora»
-    render();
+    renderInPlace(b.closest("[data-key]").dataset.key); // la tarjeta pulsada se queda donde está
   }, true);
   $("refresh").addEventListener("click", load);
   for (const b of document.querySelectorAll("[data-day]")) b.addEventListener("click", () => setDay(b.dataset.day));
