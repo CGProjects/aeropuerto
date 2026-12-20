@@ -369,7 +369,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.5</span>
+    <span id="appVersion">v1.73.4 &middot; Hub Rampa v1.10.6</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1691,6 +1691,15 @@ function removeLines(c) {
   return c;
 }
 
+// Copia de la foto para la lupa, ya girada y como mucho de 2600 px de lado. La lupa no puede recortar de la foto
+// original: las del móvil llevan el giro aparte (EXIF) y el navegador puede recortar de otro sitio. Dibujada entera sale bien.
+function loupeSource(img) {
+  const W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 2600 / Math.max(W, H));
+  const c = document.createElement("canvas"); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
 // Pantalla para marcar las esquinas. Se arrastra el punto más cercano al dedo; una lupa enseña dónde queda.
 // Devuelve { q } (esquinas ordenadas), { whole: true } (leer la foto entera, como antes) o null (cancelar).
 function pickCorners(img) {
@@ -1706,7 +1715,7 @@ function pickCorners(img) {
         ${pts.map((_, i) => `<span class="h" data-h="${i}"></span>`).join("")}<canvas class="loupe hidden" width="120" height="120"></canvas></div>
       <div class="save"><button type="button" class="btn" data-rot>Girar ↻</button><button type="button" class="btn" data-whole>Foto entera</button>
         <span class="grow"></span><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn primary" data-ok>Leer</button></div></div>`;
-    const crop = $("crop"), loupe = crop.querySelector(".loupe");
+    const crop = $("crop"), loupe = crop.querySelector(".loupe"), photo = loupeSource(img);
     img.alt = "Foto de la parrilla"; img.draggable = false;
     crop.prepend(img);
     const size = () => {
@@ -1726,7 +1735,8 @@ function pickCorners(img) {
     const zoom = (p, r) => {
       const s = r.width / W, half = 60 / (s * 3), g = loupe.getContext("2d");
       g.fillStyle = "#000"; g.fillRect(0, 0, 120, 120);
-      g.drawImage(img, p.x - half, p.y - half, 2 * half, 2 * half, 0, 0, 120, 120);
+      const kx = photo.width / W, ky = photo.height / H;
+      g.drawImage(photo, (p.x - half) * kx, (p.y - half) * ky, 2 * half * kx, 2 * half * ky, 0, 0, 120, 120);
       g.strokeStyle = "#38bdf8"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(60, 48); g.lineTo(60, 72); g.moveTo(48, 60); g.lineTo(72, 60); g.stroke();
       loupe.classList.toggle("right", p.x < W / 2); loupe.classList.remove("hidden");
     };
