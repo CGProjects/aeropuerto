@@ -268,12 +268,14 @@
   .hub-off { justify-content: center; color: var(--text); margin-bottom: 8px; white-space: normal; }
   /* Barra flotante (v1.10.0): Grupo, Hoy/Mañana y Parrilla siempre a la vista. Sus paneles se abren por encima
      de la lista, sin empujarla. */
-  /* El iPhone difumina lo que pasa por el borde de arriba de la lista: ahí va una franja lisa (--edge) y los botones
-     se paran por debajo. Al principio de la lista la franja queda detrás de la cabecera. */
+  /* Botones sueltos, como la lupa: flotan sobre la lista sin nada detrás, y entre ellos se puede tocar la lista.
+     --edge los deja por debajo de la zona que difumina el iPhone. */
   html { --edge: 26px; scroll-padding-top: calc(var(--stick, 0px) + var(--edge) + 8px); }
-  header, #hubShift { position: relative; z-index: 21; }
-  .stick { top: var(--edge); background: var(--bg); border: 0; padding: 8px 0; margin-bottom: 4px; }
-  .stick::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 2px); height: calc(var(--edge) + 4px); background: var(--bg); }
+  .stick { top: var(--edge); background: none; border: 0; padding: 8px 0; margin-bottom: 4px; pointer-events: none; }
+  .stick button, .stick .groups, .stick .gridbar { pointer-events: auto; }
+  .bar1 .pill, .bar1 .tabs button { height: 44px !important; border-radius: 22px; }
+  .bar1 .pill { padding: 0 16px; }
+  .bar1:has(.tabs:not(.hidden)) .pill { padding: 0 11px; }
   .stick > .wrap { position: relative; }
   .stick .groups, .stick .gridbar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
   .stick .groups, #gridBar { position: absolute; left: 16px; right: 16px; top: calc(100% + 8px); margin: 0; }
@@ -366,7 +368,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.2</span>
+    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.4</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
