@@ -369,7 +369,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.4 &middot; Hub Rampa v1.10.6</span>
+    <span id="appVersion">v1.73.4 &middot; Hub Rampa v1.10.7</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1297,7 +1297,7 @@ window.hubResumen = () => {
   const fly = (x, arr) => x && { no: x.no, other: x.other, arr, hm: clockText(plannedAt(x)), t: useT(x, now), done: arr ? hasLanded(x, now) : hasLeft(x, now), off: CANCELLED.includes(x.status) };
   const turns = state.data.turns.map((t) => {
     const c = classify(t, now), a = fly(t.a, true), d = fly(t.d, false);
-    return { a, d, kind: c.kind, label: c.label, off: c.chip === "cancel", stand: (t.grid && t.grid.stand) || "", at: c.kind === "ground" ? (d ? d.t : Infinity) : (a || d).t };
+    return { a, d, kind: c.kind, label: c.label, off: c.chip === "cancel", stand: (t.grid && t.grid.stand) || "", at: c.kind === "ground" ? (d ? d.t : Infinity) : (a || d).t, out: t.d ? plannedAt(t.d) : Infinity };
   });
   const all = turns.flatMap((t) => [t.a, t.d]).filter(Boolean);
   return { now, hm: clockText(now), turns, moves: all.filter((x) => !x.off), cancel: all.filter((x) => x.off).length };
