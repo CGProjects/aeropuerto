@@ -268,11 +268,15 @@
   .hub-off { justify-content: center; color: var(--text); margin-bottom: 8px; white-space: normal; }
   /* Barra flotante (v1.10.0): Grupo, Hoy/Mañana y Parrilla siempre a la vista. Sus paneles se abren por encima
      de la lista, sin empujarla. */
-  .stick { background: var(--bg); border: 0; padding: 8px 0; margin-bottom: 4px; }
+  /* El iPhone difumina lo que pasa por el borde de arriba de la lista: ahí va una franja lisa (--edge) y los botones
+     se paran por debajo. Al principio de la lista la franja queda detrás de la cabecera. */
+  html { --edge: 26px; scroll-padding-top: calc(var(--stick, 0px) + var(--edge) + 8px); }
+  header, #hubShift { position: relative; z-index: 21; }
+  .stick { top: var(--edge); background: var(--bg); border: 0; padding: 8px 0; margin-bottom: 4px; }
+  .stick::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 2px); height: calc(var(--edge) + 4px); background: var(--bg); }
   .stick > .wrap { position: relative; }
-  .bar1, .stick .groups, .stick .gridbar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-  .bar1 { padding: 6px; }
-  .stick .groups, #gridBar { position: absolute; left: 16px; right: 16px; top: calc(100% + 6px); margin: 0; }
+  .stick .groups, .stick .gridbar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .stick .groups, #gridBar { position: absolute; left: 16px; right: 16px; top: calc(100% + 8px); margin: 0; }
   .stick .groups { padding: 10px; }
   .stick .gridbar { margin: 0; }
   .hub-skel { display: flex; flex-direction: column; gap: 12px; animation: hubskel 1.2s ease-in-out infinite alternate; }
@@ -362,7 +366,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.1</span>
+    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.2</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
