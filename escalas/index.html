@@ -273,6 +273,33 @@
   .hub-skel i { height: 14px; border-radius: 7px; background: var(--line); }
   .hub-skel i:first-child { width: 45%; height: 26px; } .hub-skel i:nth-child(2) { width: 65%; }
   @keyframes hubskel { to { opacity: .45; } }
+  /* Colores del Turnos original para la copia de Escalas: claro u oscuro según el móvil. El original no cambia.
+     Estados: naranja = sale en…, azul = en tierra sin salida, morado = volando, gris = hecha. */
+  :root { color-scheme: light dark;
+    --bg: light-dark(#f3f2ee, #121314); --card: light-dark(#ffffff, #1c1d1f); --line: light-dark(#dcdad3, #33353a); --line-soft: light-dark(#dcdad3, #33353a);
+    --text: light-dark(#141516, #f1efe8); --muted: light-dark(#5c5f63, #a6a8ab); --soft: light-dark(#44474c, #c4c5c6);
+    --amber: #ff6a13; --amber-ink: #141516; --sky: light-dark(#2f62b8, #7fb0ff); --sky-ink: light-dark(#ffffff, #0c1d38);
+    --red: light-dark(#b3261e, #ff7a6d); --done: light-dark(#9a9da3, #6b6e74); --violet: light-dark(#6a4fb8, #b795e0); --violet-ink: light-dark(#ffffff, #1e1238);
+    --sign: #14315f; --board: light-dark(#14315f, #2f62b8); --orange-text: light-dark(#b84300, #ff8a45); --green: light-dark(#1d6b3f, #66c98d); }
+  header { background: var(--sign); color: #fff; padding: 18px 0 14px; margin-bottom: 6px; }
+  #airportName, header #clock, .summary { color: #c9dcfa; }
+  .ap-code { background: transparent; border-color: #5f7fb3; }
+  .now-line, .info em, .gt input.warn::placeholder { color: var(--orange-text); }
+  .early, .times .e.early, .moves .e.early, .now-line.hub-gap { color: var(--green); }
+  .now-line.hub-gap::before, .now-line.hub-gap::after { background: var(--green); }
+  .times .e.late, .times .late, .moves .e.late { color: var(--red); }
+  .chip.next { border-color: var(--muted); color: var(--text); }
+  .chip.done { background: light-dark(#e1e0dc, #33353a); color: var(--soft); }
+  .chip.cancel { background: light-dark(#fdecea, #5a1f1f); color: light-dark(#8c1d18, #ffd6d2); }
+  .guess { color: var(--orange-text); border-color: var(--orange-text); }
+  .guess.swap { color: light-dark(#8c1d18, #ffd6d2); border-color: light-dark(#d98f88, #8a3a34); background: light-dark(#fdecea, #3a1d1d); }
+  .gt input.bad { background: light-dark(#fdecea, #2a1416); }
+  .times .fr24 { color: var(--text); }
+  .card.done { opacity: .85; }
+  .dot.next { border-color: var(--muted); }
+  .pill.on, .tabs button[aria-selected="true"], .groups button[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: #fff; }
+  #searchBtn { background: var(--board); color: #fff; }
+  .fsearch #search, #searchBtn { box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
 </style>
 <meta name="robots" content="noindex, nofollow"><script>if (top === self) location.replace("../");</script></head>
 <body>
@@ -329,7 +356,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.0 &middot; Mi turno v1.7.3</span>
+    <span id="appVersion">v1.73.0 &middot; Mi turno v1.8.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
