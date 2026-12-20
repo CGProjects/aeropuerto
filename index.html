@@ -106,7 +106,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.10.8</span></footer>
+  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.10.9</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -218,10 +218,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     if (!r || !r.turns) out += `<div class="card${r && r.err ? "" : " wait"}">${r && r.err ? `<b>No se han podido cargar los vuelos</b><small>${esc(r.err)} Se vuelve a intentar solo.</small>` : "<small>Cargando los vuelos de hoy…</small>"}</div>`;
     else if (!r.moves.length) out += `<div class="card"><small>No hay vuelos de Ryanair en la lista de hoy.</small></div>`;
     else {
-      const [big, sub] = ahora(r), last = r.moves.reduce((a, b) => (b.t > a.t ? b : a)), left = r.moves.filter(m => !m.done).length;
+      const [big, sub] = ahora(r), last = r.moves.reduce((a, b) => (b.t > a.t ? b : a)), fly = t => [t.a, t.d].filter(x => x && !x.off);
+      // Escalas, no vuelos. «Quedan»: las que aún tienen un vuelo pendiente (un avión que ya se queda no cuenta).
+      const total = r.turns.filter(t => fly(t).length).length, left = r.turns.filter(t => fly(t).some(x => !x.done)).length;
       const next = r.turns.filter(t => t.kind !== "done" && !t.off).sort((a, b) => a.out - b.out || a.at - b.at).slice(0, 3);
       out += `<div class="card"><span class="k">Ahora</span><b class="now">${esc(big)}</b><small>${esc(sub)}</small></div>` +
-        `<div class="nums"><div class="card"><b>${r.moves.length}</b><small>${r.moves.length === 1 ? "vuelo" : "vuelos"} hoy</small></div><div class="card"><b class="am">${left}</b><small>${left === 1 ? "queda" : "quedan"}</small></div><div class="card"><b>${last.hm}</b><small>el último</small></div></div>` +
+        `<div class="nums"><div class="card"><b>${total}</b><small>${total === 1 ? "escala" : "escalas"} hoy</small></div><div class="card"><b class="am">${left}</b><small>${left === 1 ? "queda" : "quedan"}</small></div><div class="card"><b>${last.hm}</b><small>último vuelo</small></div></div>` +
         (next.length ? `<button type="button" class="card" data-go="escalas"><span class="k">Próximas escalas</span>${next.map(row).join("")}</button>` : "") + grafica(r);
     }
     return `<section class="dia">${out}${tiempoHtml()}${r && r.turns ? `<p class="nota">Vuelos de Ryanair, a su hora programada${r.cancel ? ` · ${n(r.cancel, "cancelado", "cancelados")}` : ""}. Los retrasos se ven en Escalas.</p>` : ""}</section>`;
