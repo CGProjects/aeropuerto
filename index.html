@@ -67,7 +67,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 .menu{display:flex;flex-direction:column;gap:12px;max-width:620px;width:100%;margin:0 auto}.menu h1{font-size:42px}
 .opt{display:flex;align-items:center;gap:15px;padding:17px}.opt svg{flex:none;width:32px;height:32px;fill:none;stroke:var(--accent);stroke-width:2}.opt .full{fill:var(--accent);stroke:none}
 .opt b{display:block;font:700 27px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}.opt small{display:block;font-size:16px;color:var(--muted)}.blue small{color:var(--soft-ink)}.big b{font-size:36px}
-.pdf{display:flex;flex-direction:column;gap:11px}.pdf small{display:block;font-size:15px;color:var(--muted)}.two{display:flex;gap:9px}.two .btn{font-size:16px;padding:11px 6px}
+.pdf{display:flex;flex-direction:column;gap:11px}.pdf small{display:block;font-size:15px;color:var(--muted)}.two{display:flex;gap:9px}.two .btn,.btn.wipe{font-size:16px;padding:11px 6px}
 /* Cabecera de Inicio: franja azul de lado a lado, como la de Turnos. */
 .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px;padding-bottom:12px;background:var(--sign);color:var(--sign-ink);box-shadow:0 0 0 100vmax var(--sign);clip-path:inset(-100px -100vmax 1px)}.top .k{color:var(--sign-soft)}.clock{font:600 38px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
 .apps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -100,7 +100,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.9.0</span></footer>
+  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.9.1</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
@@ -288,6 +288,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     try { localStorage.setItem(KEY, JSON.stringify({ day, name: S.me, title: S.data.title || "", times: worked(day) || [], away: away ? (away === "amarillo" ? "amarillo" : "otro") : "" })); }
     catch { forget(); }
   }
+  /* «Eliminar datos»: borra todo lo que la app guarda en el dispositivo (el turno y, de Escalas, el filtro de grupo, el
+     código de la parrilla y los vuelos ya consultados) y vuelve a abrirla, que es lo que vacía la memoria. */
+  function wipe() {
+    if (!confirm("¿Eliminar los datos de la app en este dispositivo?\n\nSe borran tu turno, el PDF cargado, el filtro de grupo y el código de la parrilla. Tu archivo PDF no se toca.")) return;
+    try { Object.keys(localStorage).filter(k => /^(aeropuerto|escalas)\./.test(k)).forEach(k => localStorage.removeItem(k)); } catch { /* almacenamiento bloqueado */ }
+    S.data = S.me = null;
+    location.reload();
+  }
   function readSaved() {
     try {
       const t = JSON.parse(localStorage.getItem(KEY));
@@ -371,7 +379,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     const app = (name, sub) => `<button type="button" class="card app" data-go="${name}">${ico(name)}<b>${cap(name)}</b><small>${sub}</small></button>`;
     return `<div class="menu"><div class="top"><div><h1>Aeropuerto</h1><div class="k">${date(p.key)}</div></div><div class="clock">${clock(p.min)}</div></div>${S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : ""}` + first +
       `<div class="apps">${app("escalas", "Todos los vuelos")}${app("turnos", S.data && !S.data.saved ? "Calendario y equipo" : "Incluye tu PDF")}</div>` + window.hubDia.html(w && w.hubResumen ? w.hubResumen() : null) +
-      (S.data ? `<div class="card pdf"><div><b>${esc(title())}</b>${S.me ? `<small>${esc(S.me)}</small>` : ""}</div><div class="two"><button type="button" class="btn" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo…" : "Cambiar PDF"}</button><button type="button" class="btn" data-do="who">${S.me ? "Cambiar persona" : "Elegir persona"}</button></div></div>` : "") + `</div>`;
+      (S.data ? `<div class="card pdf"><div><b>${esc(title())}</b>${S.me ? `<small>${esc(S.me)}</small>` : ""}</div><div class="two"><button type="button" class="btn" data-do="pdf"${S.reading ? " disabled" : ""}>${S.reading ? "Leyendo…" : "Cambiar PDF"}</button><button type="button" class="btn" data-do="who">${S.me ? "Cambiar persona" : "Elegir persona"}</button></div><button type="button" class="btn wipe" data-do="wipe">Eliminar datos</button></div>` : "") + `</div>`;
   }
 
   /* ---------- Empezar ---------- */
@@ -415,6 +423,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
     if (d.me !== undefined) { S.me = d.me; save(); S.q = ""; S.who = false; b.blur(); frames.turnos.contentWindow.hubPerson(S.me); go(S.tab); }
     else if (d.go) go(d.go);
     else if (d.do === "pdf") pick();
+    else if (d.do === "wipe") wipe();
     else if (d.do === "escalas") go("escalas");
     else if (d.do === "who" && S.data.saved) pick(true);   // solo se conserva a una persona: para cambiar hace falta el PDF
     else if (d.do === "who") { S.who = true; render(); $("own").scrollTop = 0; }
