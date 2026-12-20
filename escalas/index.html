@@ -268,9 +268,9 @@
   .hub-off { justify-content: center; color: var(--text); margin-bottom: 8px; white-space: normal; }
   /* Barra flotante (v1.10.0): Grupo, Hoy/Mañana y Parrilla siempre a la vista. Sus paneles se abren por encima
      de la lista, sin empujarla. */
-  .stick { background: none; border: 0; padding: 8px 0; margin-bottom: 4px; pointer-events: none; }
+  .stick { background: var(--bg); border: 0; padding: 8px 0; margin-bottom: 4px; }
   .stick > .wrap { position: relative; }
-  .bar1, .stick .groups, .stick .gridbar { pointer-events: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
+  .bar1, .stick .groups, .stick .gridbar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
   .bar1 { padding: 6px; }
   .stick .groups, #gridBar { position: absolute; left: 16px; right: 16px; top: calc(100% + 6px); margin: 0; }
   .stick .groups { padding: 10px; }
@@ -305,7 +305,7 @@
   .dot.next { border-color: var(--muted); }
   .pill.on, .tabs button[aria-selected="true"], .groups button[aria-pressed="true"] { background: var(--board); border-color: var(--board); color: #fff; }
   #searchBtn { background: var(--board); color: #fff; }
-  .fsearch #search, #searchBtn { box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
+  .fsearch #search, #searchBtn { box-shadow: none; }
 </style>
 <meta name="robots" content="noindex, nofollow"><script>if (top === self) location.replace("../");</script></head>
 <body>
@@ -362,7 +362,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.2 &middot; Hub Rampa v1.10.0</span>
+    <span id="appVersion">v1.73.3 &middot; Hub Rampa v1.10.1</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1171,15 +1171,22 @@ function turnText({ a, d, grid }) {
 const HALF = 25 * 60e3; // lo que ocupa una llegada o una salida suelta
 const hubShift = (day = state.day) => (parent !== window && parent.hubTurno ? parent.hubTurno(day) : null);
 const hubQuiet = () => { if (parent !== window && parent.hubSeen && !parent.hubSeen()) return true; const h = hubShift(); return !!h && !h.slots.length; }; // sin mirar o día sin turno: no se gasta en Flightradar24
-// La lista se queda en «Ahora» mientras van llegando datos, hasta que se toca la pantalla.
-for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { state.touched = true; }, { passive: true, capture: true });
+// La lista se queda en «Ahora» mientras van llegando datos, hasta que se toca o se mueve. No basta con los avisos de
+// toque (en el móvil pueden no llegar a este marco): también cuenta cualquier pulsación y, sobre todo, que la lista
+// ya no esté donde la dejó la app (hubY).
+let hubY = null;
+function hubFollow() {
+  if (!state.touched && hubY !== null && Math.abs(scrollY - hubY) > 2) state.touched = true;
+  return !state.touched;
+}
+for (const ev of ["pointerdown", "touchstart", "touchmove", "wheel", "keydown", "click"]) addEventListener(ev, () => { state.touched = true; state.scrollToNow = false; }, { passive: true, capture: true });
 const HUB_SKEL = `<div class="grid" aria-hidden="true">${`<div class="card hub-skel"><i></i><i></i><i></i></div>`.repeat(5)}</div>`; // mientras llegan los vuelos
 // back: se vuelve de otra pestaña; si la lista tiene más de 3 min, se pide otra vez.
 window.hubNow = (back) => {
   state.touched = false;
   if (state.q) { state.q = ""; $("search").value = ""; $("fsearch").classList.remove("open"); }
   state.groupsOpen = state.gridOpen = false; state.scrollToNow = true;
-  scrollTo(0, 0); render();
+  scrollTo(0, 0); hubY = null; render();
   if (!state.loading && (!state.loadedAt || (back && Date.now() - state.loadedAt > 3 * 60e3))) { load(); return; }
   if (state.flights && state.quiet && !hubQuiet()) enrichFromFR24(state.airport, state.flights);
 };
@@ -1346,11 +1353,11 @@ function render() {
   const cards = all.map((x, i) => (i === cut ? nowLine : "") + cardHtml(x.t, x.c, now)).join("") + (cut === -1 ? nowLine : "");
   list.innerHTML = all.length ? `<div class="grid">${cards}</div>`
     : `<div class="empty">${filtered ? "Ninguna escala coincide con la búsqueda o el grupo." : "No hay vuelos en estas horas."}</div>`;
-  if (H) hubList(H, all, cut, now, !!filtered); if (!state.touched) state.scrollToNow = true;
+  if (H) hubList(H, all, cut, now, !!filtered); if (hubFollow()) state.scrollToNow = true;
   if (state.scrollToNow) {
     state.scrollToNow = false; state.scrolled = true;
     const el = $("nowLine");
-    if (el) el.scrollIntoView({ block: "start" });
+    if (el) el.scrollIntoView({ block: "start" }); hubY = scrollY;
   }
   $("updated").textContent = state.loadedAt ? `Actualizado a las ${clockText(state.loadedAt)}${state.frNote ? " · " + state.frNote : ""}` : "";
   $("dash").innerHTML = H && !H.slots.length ? "" : dashHtml(shown, now).replace("Resumen del día", H ? "Resumen de tu turno" : "Resumen del día");
@@ -1366,7 +1373,7 @@ function render() {
 let spot = null;
 function renderInPlace(first) {
   const cards = () => [...document.querySelectorAll("#list [data-key]")];
-  if (!spot || Math.abs(scrollY - spot.end) > 2) {
+  if (first || !spot || Math.abs(scrollY - spot.end) > 2) {
     spot = { y: scrollY, seen: cards().map((el) => ({ key: el.dataset.key, box: el.getBoundingClientRect() }))
       .filter((x) => x.box.bottom > 0 && x.box.top < innerHeight) };
     if (first) spot.seen.sort((p, q) => (q.key === first) - (p.key === first));
@@ -1381,7 +1388,7 @@ function renderInPlace(first) {
   if (hit) scrollBy(0, hit[0].getBoundingClientRect().top - hit[1].box.top); else scrollTo(0, y);
   spot.end = scrollY;
 }
-for (const ev of ["pointerdown", "touchstart", "wheel", "keydown", "resize"]) addEventListener(ev, () => { spot = null; }, { passive: true, capture: true });
+for (const ev of ["pointerdown", "touchstart", "wheel", "keydown", "click", "resize"]) addEventListener(ev, () => { spot = null; }, { passive: true, capture: true });
 
 // ---------- Resumen del día (v1.34, solo en pantalla ancha, a la derecha de las tarjetas) ----------
 // Cifras con su nombre escrito (sin gráfico: el color de cada estado solo acompaña a la palabra) y dos
