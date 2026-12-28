@@ -39,8 +39,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(display-mode:standalone){body{height:100vh}}
 .nav{padding-bottom:calc(2px + max(0px,env(safe-area-inset-bottom) - 18px))}
 }
-.nav button{flex:1;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;padding:0;min-height:42px;border-radius:10px}
-.nav svg{display:none}   /* los iconos solo se usan en el menú de Inicio */
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:0;min-height:42px;border-radius:10px}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}.nav .full{fill:currentColor;stroke:none}
 .nav [aria-selected=true]{color:var(--accent)}
 .c{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05}
 h1{margin:0;font:700 36px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}
@@ -68,6 +68,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
   .nav{order:0;border:0;border-bottom:1px solid var(--line);padding:8px 24px;gap:8px}
   .nav button{flex:none;font-size:17px;padding:8px 18px;min-height:44px}
   .nav [aria-selected=true]{background:var(--board);color:#fff}
+  .nav svg{display:none}
   .wrap{padding:24px}
 }
 .menu{display:flex;flex-direction:column;gap:12px;max-width:620px;width:100%;margin:0 auto}.menu h1{font-size:42px}
@@ -106,7 +107,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;co
 </div>
 <main id="own"><div class="wrap">
   <div id="view"></div>
-  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.11.4</span></footer>
+  <footer><span>No se envía nada del PDF. Solo se guarda tu turno de hoy, en este dispositivo.</span><span id="appVersion">v1.11.5</span></footer>
 </div></main>
 <div id="frames" hidden></div>
 <input type="file" id="pdf" accept="application/pdf,.pdf" hidden>
