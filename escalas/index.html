@@ -369,7 +369,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.4 &middot; Hub Rampa v1.11.6</span>
+    <span id="appVersion">v1.73.5 &middot; Hub Rampa v2.0.0</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -1782,7 +1782,7 @@ async function readGridPhoto(img, onStep) {
     await worker.setParameters({ tessedit_pageseg_mode: "11" });
     onStep("Leyendo la parrilla (1/2)…");
     const full = ocrWords((await worker.recognize(c, {}, { blocks: true })).data);
-    const marks = full.filter((w) => /^[[|(]*[FEP]R[0-9SOI]{2,4}/i.test(w.t) || /^(EI|9H|SP)-/i.test(w.t));
+    const marks = full.filter((w) => /^[[|(]*([FEP]R|RK)[0-9SOI]{2,4}/i.test(w.t) || /^(EI|9H|SP|G)-/i.test(w.t));
     if (marks.length < 3) return full;
     const ys = marks.map((w) => w.y);
     const top = Math.max(0, Math.round(Math.min(...ys) - 60)), bottom = Math.min(c.height, Math.round(Math.max(...ys) + 40));
@@ -1805,7 +1805,7 @@ async function readGridPhoto(img, onStep) {
 // y en blanco y negro, se leen mucho mejor que en la foto entera (p. ej. los grupos M1/T3 de la parte de abajo).
 async function readGridCells(worker, crop, words) {
   const med = (a) => { const v = a.slice().sort((p, q) => p - q); return v[Math.floor(v.length / 2)]; };
-  const isFl = (t) => /^[[|(]*[FEP]R[0-9A-Z]{3,4}/i.test(t), isReg = (t) => /^(E[I1lL]|9H|SP)-/i.test(t);
+  const isFl = (t) => /^[[|(]*([FEP]R|RK)[0-9A-Z]{3,4}/i.test(t), isReg = (t) => /^(E[I1lL]|9H|SP|G)-/i.test(t);
   const regs = words.filter((w) => isReg(w.t));
   const H = med((regs.length ? regs : words).map((w) => w.h)) || 20;
   // Filas: por matrícula o por vuelo.
@@ -1861,11 +1861,11 @@ async function readGridCells(worker, crop, words) {
       if (rx !== null && !regs.some((w) => Math.abs(w.y - y) < H * 0.6)) {
         let v = await cell(rx - 0.5 * H, rx + 5 * H, y, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-", 3, true);
         v = v.replace(/^(EI|9H|SP)-?([A-Z]{3})$/, "$1-$2");
-        if (/^(EI|9H|SP)-[A-Z]{3}$/.test(v)) o.reg = v;
+        if (/^((EI|9H|SP)-[A-Z]{3}|G-[A-Z]{4})$/.test(v)) o.reg = v; // G-: Ryanair UK
       }
       for (const [k, x] of [["fin", xin], ["fout", xout]]) if (x !== null) {
-        const v = await cell(x - H, x + 6 * H, y, "FR0123456789", 3, true);
-        if (/^FR\d{2,4}$/.test(v)) o[k] = v;
+        const v = await cell(x - H, x + 6 * H, y, "FRK0123456789", 3, true);
+        if (/^(FR|RK)\d{2,4}$/.test(v)) o[k] = v;
       }
       cells.push(o);
     }
@@ -1888,10 +1888,15 @@ function parseGrid(words, known) {
     if (l) { l.w.push(w); l.y = (l.y * (l.w.length - 1) + w.y) / l.w.length; } else lines.push({ y: w.y, w: [w] });
   }
   // 2. Qué es cada palabra.
-  const asFlight = (u) => { // siempre con «FR» delante (el OCR a veces lee ER, PR, FP…)
-    const m = /^(?:FR|ER|PR|FP|FA)([0-9SOILZBGQD]{2,4})$/.exec(u);
-    const n = m ? digits(m[1]).replace(/^0+/, "") : "";
-    return /^\d+$/.test(n) ? "FR" + n : null;
+  // Ryanair UK (RK): en la parrilla sale unas veces como RK, otras como FR y otras solo el número. Manda la lista
+  // del día: si el número no existe con lo escrito pero sí con la otra compañía, se cambia.
+  const twin = (no) => no.replace(/^(FR|RK)/, (p) => (p === "FR" ? "RK" : "FR"));
+  const ukNos = new Set(known.arr.concat(known.dep).filter((n) => n.startsWith("RK")).map((n) => n.slice(2)));
+  const asFlight = (u) => { // FR o RK delante (el OCR a veces lee ER, PR, FP… o FK)
+    const m = /^(FR|ER|PR|FP|FA|RK|FK)([0-9SOILZBGQD]{2,4})$/.exec(u);
+    if (!m) return /^\d{3,4}$/.test(u) && ukNos.has(u) ? "RK" + u : null; // solo el número: únicamente si es un RK de hoy
+    const n = digits(m[2]).replace(/^0+/, "");
+    return /^\d+$/.test(n) ? (m[1] === "RK" ? "RK" : "FR") + n : null;
   };
   const asReg = (u) => {
     const s = u.replace(/^(EI|E1|EL|E)-?(?=[A-Z]{3}$)/, "EI-").replace(/^(9H|SH|BH|OH)-?(?=[A-Z]{3}$)/, "9H-").replace(/^SP-?(?=[A-Z]{3}$)/, "SP-");
@@ -1926,6 +1931,7 @@ function parseGrid(words, known) {
   const arrSet = new Set(known.arr), depSet = new Set(known.dep);
   const fix = (no, set) => { // exacto o, si no, el único vuelo del día a un carácter de distancia
     if (set.has(no)) return no;
+    if (set.has(twin(no))) return twin(no);
     const near = [...set].filter((k) => editDist(k, no) === 1);
     return near.length === 1 ? near[0] : null;
   };
@@ -1938,8 +1944,8 @@ function parseGrid(words, known) {
       const side = f.x < split ? "in" : "out", a = fix(f.no, arrSet), d = fix(f.no, depSet);
       if (side === "in" && a && !o.in) o.in = a;
       else if (side === "out" && d && !o.out) o.out = d;
-      else if (arrSet.has(f.no) && !o.in) o.in = f.no;
-      else if (depSet.has(f.no) && !o.out) o.out = f.no;
+      else if (a && !o.in) o.in = a;
+      else if (d && !o.out) o.out = d;
       else if (!o[side]) o[side] = f.no; // no está en la lista del día: se deja para revisarlo
     }
     return o;
@@ -1979,11 +1985,11 @@ function snapGrid(rows, f) {
   const fr24 = (x) => (x && x.reg && x.regFrom === "FR24" ? x.reg : "");
   for (const r of rows) r.fixed = [];
   const snapFlight = (r, k) => {
-    const L = k === "in" ? A : D, m = /^FR(\d+)$/.exec(r[k] || "");
+    const L = k === "in" ? A : D, m = /^(FR|RK)(\d+)$/.exec(r[k] || "");
     if (!m || byNo(L, r[k])) return;
     const other = k === "in" ? byNo(D, r.out) : byNo(A, r.in);
-    const c = L.filter((x) => !used.has(x.no) && /^FR\d+$/.test(x.no)).map((x) => {
-      let s = ocrDist(m[1], x.no.slice(2));
+    const c = L.filter((x) => !used.has(x.no) && /^(FR|RK)\d+$/.test(x.no)).map((x) => {
+      let s = ocrDist(m[2], x.no.slice(2));
       if (other && (k === "in" ? isReturnOf(x, other) : isReturnOf(other, x))) s -= 0.5;
       if (r.reg && fr24(x) === r.reg) s -= 0.5;
       return { x, s };
