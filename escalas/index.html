@@ -369,7 +369,7 @@
   <div class="wrap">
     <button id="refresh" class="btn" type="button">Actualizar</button>
     <span id="updated" class="grow"></span>
-    <span id="appVersion">v1.73.5 &middot; Hub Rampa v2.0.0</span>
+    <span id="appVersion">v1.73.6 &middot; Hub Rampa v2.0.1</span>
   </div>
 </footer>
 <div id="gridModal" class="modal hidden"></div>
@@ -380,7 +380,7 @@
 
 // Desde la v1.23 la app pide los datos al intermediario de Cloudflare (carpeta 4-proxy-cloudflare), que guarda
 // las claves de AeroDataBox y Flightradar24 y una caché compartida: la web no pide ninguna clave.
-const WORKER = "https://escalas.escalas-proxy.workers.dev";
+const WORKER = "https://escalas.gprojects.workers.dev";
 const OLD_STORES = ["escalas.key", "escalas.fr24", "escalas.airport", "escalas.fr24day", "escalas.fr24cache"]; // claves y datos de versiones anteriores
 // La ventana de consulta la decide el Worker: desde las 05:00 del día (1 o 2 consultas de AeroDataBox de 12 h).
 // Desde la v1.26 se muestran todas las escalas que devuelve, también las ya terminadas.
